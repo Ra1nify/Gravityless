@@ -1368,8 +1368,29 @@ module.exports = {
                 if (activeFlyout) positionFlyout();
             });
 
+            let ctxEnabled = true;
+
+            window.__gravityless_ctx_set_enabled = function(enabled) {
+                ctxEnabled = Boolean(enabled);
+                if (!ctxEnabled) {
+                    closeFlyout();
+                    for (const rec of footerRecords.values()) {
+                        try { rec.host?.remove(); } catch (_) {}
+                    }
+                    footerRecords.clear();
+                } else {
+                    scheduleSync();
+                }
+            };
+
+            const origScheduleSync = scheduleSync;
+            scheduleSync = function() {
+                if (!ctxEnabled) return;
+                origScheduleSync();
+            };
+
             window.addEventListener('gl:lang-changed', () => {
-                updateAllUi();
+                if (ctxEnabled) updateAllUi();
             });
 
             window.setInterval(() => {
@@ -1399,6 +1420,7 @@ module.exports = {
         }
 
         function injectContextIndicator(wc) {
+            if (!theme.contextIndicator) return;
             if (!wc || typeof wc.executeJavaScript !== 'function') return;
             try {
                 const url = typeof wc.getURL === 'function' ? wc.getURL() : '';
@@ -1421,8 +1443,17 @@ module.exports = {
             injectContextIndicator(wc);
         });
         ctx.onThemeReload(function(allWc) {
+            const enabled = Boolean(theme.contextIndicator);
             for (const wc of allWc) {
-                attachWidgetCss(wc);
+                if (enabled) {
+                    attachWidgetCss(wc);
+                    injectContextIndicator(wc);
+                }
+                try {
+                    if (!wc.isDestroyed() && typeof wc.executeJavaScript === 'function') {
+                        wc.executeJavaScript('if (window.__gravityless_ctx_set_enabled) window.__gravityless_ctx_set_enabled(' + enabled + ');').catch(() => {});
+                    }
+                } catch (_) {}
             }
         });
     }

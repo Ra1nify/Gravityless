@@ -673,6 +673,10 @@ ${blurCss}
         function applyMaterialToWindow(win, material) {
             if (!win || !material) return;
             const revertAll = (material === 'none');
+            if (revertAll && !win.__gravitylessMaterialApplied) {
+                return;
+            }
+            win.__gravitylessMaterialApplied = !revertAll;
             const solidBg = theme.light ? '#FAFAFA' : '#131313';
             try {
                 if (win.isDestroyed()) return;

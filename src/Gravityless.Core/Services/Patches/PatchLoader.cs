@@ -14,7 +14,7 @@ public sealed class PatchLoader
     public const string BootstrapEntryMarker = "/* GRAVITYLESS_BOOTSTRAP_ENTRY */";
     public const string BootstrapFileName = "gravityless-bootstrap.js";
     public const string PluginsDirName = "gravityless-plugins";
-    public const int PatchVersion = 69;
+    public const int PatchVersion = 70;
     public static readonly string PatchStamp = $"/* GRAVITYLESS_BOOTSTRAP_VERSION: {PatchVersion} */";
 
     private readonly IReadOnlyList<IPatchPlugin> _plugins;
@@ -384,6 +384,8 @@ public sealed class PatchLoader
         popupAlpha: Number(loadedConfig?.PopupOpacity) || 0.60,
         accent: loadedConfig?.AccentColor || '#4285f4',
         accentInteraction: loadedConfig?.AccentInteraction !== false,
+        contextIndicator: process.env.GRAVITYLESS_CONTEXT_INDICATOR !== '0' && loadedConfig?.ContextIndicatorEnabled !== false,
+        rendererTranslation: process.env.GRAVITYLESS_RENDERER_I18N !== '0' && loadedConfig?.RendererTranslationEnabled !== false,
         noiseAlpha: Number(loadedConfig?.NoiseAlpha) || 0.55,
         noiseFreq: Number(loadedConfig?.NoiseFrequency) || 0.85,
         noiseTint: Number(loadedConfig?.NoiseTintRatio) || 0.28,
@@ -479,6 +481,8 @@ public sealed class PatchLoader
                 if (next.material !== undefined && next.material !== null) theme.material = String(next.material).trim().toLowerCase();
                 if (next.accent !== undefined && next.accent !== null && next.accent !== '') theme.accent = String(next.accent);
                 if (next.accentInteraction !== undefined && next.accentInteraction !== null) theme.accentInteraction = String(next.accentInteraction) !== 'false';
+                if (next.contextIndicator !== undefined && next.contextIndicator !== null) theme.contextIndicator = String(next.contextIndicator) !== 'false';
+                if (next.rendererTranslation !== undefined && next.rendererTranslation !== null) theme.rendererTranslation = String(next.rendererTranslation) !== 'false';
                 if (next.noiseAlpha !== undefined && next.noiseAlpha !== null) theme.noiseAlpha = Number(next.noiseAlpha);
                 if (next.noiseFrequency !== undefined && next.noiseFrequency !== null) theme.noiseFreq = Number(next.noiseFrequency);
                 if (next.noiseTintRatio !== undefined && next.noiseTintRatio !== null) theme.noiseTint = Number(next.noiseTintRatio);

@@ -25,6 +25,10 @@ public class GravitylessDaemon : IDisposable
     /// <summary>"auto" (follow system) / "light" / "dark".</summary>
     public string ThemeMode { get; set; } = "auto";
     public bool AccentInteraction { get; set; } = true;
+    public bool ContextIndicatorEnabled { get; set; } = true;
+    public bool RendererTranslationEnabled { get; set; } = true;
+    public bool SuppressStockPopups { get; set; } = true;
+    public bool AllowProtocolRegistration { get; set; } = false;
 
     public double NoiseAlpha { get; set; } = 0.55;
     public double NoiseFrequency { get; set; } = 0.85;
@@ -205,6 +209,8 @@ public class GravitylessDaemon : IDisposable
             accent = AccentColor,
             theme = ResolveEffectiveTheme(),
             accentInteraction = AccentInteraction,
+            contextIndicator = ContextIndicatorEnabled,
+            rendererTranslation = RendererTranslationEnabled,
             noiseAlpha = Math.Clamp(NoiseAlpha, 0.0, 1.0),
             noiseFrequency = Math.Clamp(NoiseFrequency, 0.5, 2.0),
             noiseTintRatio = Math.Clamp(NoiseTintRatio, 0.0, 1.0),
@@ -317,6 +323,10 @@ public class GravitylessDaemon : IDisposable
                         AccentColor = config.AccentColor;
                     ThemeMode = NormalizeThemeMode(config.ThemeMode);
                     AccentInteraction = config.AccentInteraction;
+                    ContextIndicatorEnabled = config.ContextIndicatorEnabled;
+                    RendererTranslationEnabled = config.RendererTranslationEnabled;
+                    SuppressStockPopups = config.SuppressStockPopups;
+                    AllowProtocolRegistration = config.AllowProtocolRegistration;
                     NoiseAlpha = Math.Clamp(config.NoiseAlpha, 0.0, 1.0);
                     NoiseFrequency = Math.Clamp(config.NoiseFrequency, 0.5, 2.0);
                     NoiseTintRatio = Math.Clamp(config.NoiseTintRatio, 0.0, 1.0);
@@ -346,6 +356,10 @@ public class GravitylessDaemon : IDisposable
                 AccentColor = AccentColor,
                 ThemeMode = ThemeMode,
                 AccentInteraction = AccentInteraction,
+                ContextIndicatorEnabled = ContextIndicatorEnabled,
+                RendererTranslationEnabled = RendererTranslationEnabled,
+                SuppressStockPopups = SuppressStockPopups,
+                AllowProtocolRegistration = AllowProtocolRegistration,
                 NoiseAlpha = NoiseAlpha,
                 NoiseFrequency = NoiseFrequency,
                 NoiseTintRatio = NoiseTintRatio,
@@ -407,6 +421,17 @@ public class GravitylessDaemon : IDisposable
         BroadcastThemeReload();
     }
 
+    public void UpdateFeatureFlags(bool? contextIndicator = null, bool? rendererTranslation = null,
+                                   bool? suppressStockPopups = null, bool? allowProtocol = null)
+    {
+        if (contextIndicator.HasValue) ContextIndicatorEnabled = contextIndicator.Value;
+        if (rendererTranslation.HasValue) RendererTranslationEnabled = rendererTranslation.Value;
+        if (suppressStockPopups.HasValue) SuppressStockPopups = suppressStockPopups.Value;
+        if (allowProtocol.HasValue) AllowProtocolRegistration = allowProtocol.Value;
+        SaveThemeConfig();
+        BroadcastThemeReload();
+    }
+
     /// <summary>Stores the system accent color, persists it, then broadcasts.</summary>
     public void PushSystemAccent(string? accentHex)
     {
@@ -425,6 +450,8 @@ public class GravitylessDaemon : IDisposable
             popupOpacity = PopupOpacity,
             accent = accentOverride ?? AccentColor,
             accentInteraction = AccentInteraction,
+            contextIndicator = ContextIndicatorEnabled,
+            rendererTranslation = RendererTranslationEnabled,
             noiseAlpha = Math.Clamp(NoiseAlpha, 0.0, 1.0),
             noiseFrequency = Math.Clamp(NoiseFrequency, 0.5, 2.0),
             noiseTintRatio = Math.Clamp(NoiseTintRatio, 0.0, 1.0),

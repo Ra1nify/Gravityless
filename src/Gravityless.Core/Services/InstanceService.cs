@@ -485,7 +485,10 @@ public class InstanceService
 
         // Build process arguments; the first bound project becomes the primary workspace.
         var primaryProj = boundProjects.FirstOrDefault(p => !string.IsNullOrEmpty(p.Path));
-        var langArg = string.Equals(_daemon.Language, "zh-CN", StringComparison.OrdinalIgnoreCase) ? " --lang=zh-CN" : " --lang=en-US";
+        var effectiveLang = _daemon.RendererTranslationEnabled && !string.IsNullOrWhiteSpace(_daemon.Language)
+            ? _daemon.Language
+            : "en-US";
+        var langArg = $" --lang={effectiveLang}";
         var psi = new ProcessStartInfo
         {
             FileName = managedExe,
@@ -509,6 +512,10 @@ public class InstanceService
         psi.EnvironmentVariables["GRAVITYLESS_MICA_MATERIAL"] = _daemon.MicaMaterial;
         psi.EnvironmentVariables["GRAVITYLESS_MICA_OPACITY"] = _daemon.MicaOpacity.ToString("F2", System.Globalization.CultureInfo.InvariantCulture);
         psi.EnvironmentVariables["GRAVITYLESS_LOCALE"] = _daemon.Language;
+        psi.EnvironmentVariables["GRAVITYLESS_CONTEXT_INDICATOR"] = _daemon.ContextIndicatorEnabled ? "1" : "0";
+        psi.EnvironmentVariables["GRAVITYLESS_RENDERER_I18N"] = _daemon.RendererTranslationEnabled ? "1" : "0";
+        psi.EnvironmentVariables["GRAVITYLESS_SUPPRESS_STOCK_POPUPS"] = _daemon.SuppressStockPopups ? "1" : "0";
+        psi.EnvironmentVariables["GRAVITYLESS_ALLOW_PROTOCOL"] = _daemon.AllowProtocolRegistration ? "1" : "0";
         var localesDir = Path.Combine(_baseDir, "locales");
         if (!Directory.Exists(localesDir)) { localesDir = Path.Combine(_baseDir, "data", "locales"); }
         psi.EnvironmentVariables["GRAVITYLESS_LOCALES_DIR"] = localesDir;

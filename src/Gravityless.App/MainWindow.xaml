@@ -1430,6 +1430,77 @@
                                     </Grid>
                                 </StackPanel>
                             </Border>
+
+                            <Border CornerRadius="{StaticResource FluentCardCornerRadius}"
+                                    Background="{DynamicResource CardBackgroundFillColorDefaultBrush}"
+                                    BorderBrush="{DynamicResource ControlStrokeColorDefaultBrush}"
+                                    BorderThickness="1"
+                                    Margin="0,0,0,12" Padding="20,18">
+                                <StackPanel>
+                                    <StackPanel Orientation="Horizontal" Margin="0,0,0,6">
+                                        <ui:SymbolIcon Symbol="Options24" FontSize="17" Foreground="{DynamicResource BrandAccentBrush}" Margin="0,0,8,0" VerticalAlignment="Center"/>
+                                        <TextBlock Text="{DynamicResource Appearance_BehaviorCardTitle}" Style="{StaticResource FluentSectionTitleStyle}" FontSize="16" VerticalAlignment="Center"/>
+                                    </StackPanel>
+
+                                    <TextBlock Text="{DynamicResource Appearance_BehaviorCardDesc}"
+                                               Style="{StaticResource FluentCaptionStyle}"
+                                               Margin="0,0,0,14" LineHeight="19"/>
+
+                                    <Grid Margin="0,0,0,10">
+                                        <Grid.ColumnDefinitions>
+                                            <ColumnDefinition Width="*"/>
+                                            <ColumnDefinition Width="Auto"/>
+                                        </Grid.ColumnDefinitions>
+                                        <StackPanel Grid.Column="0" Margin="0,0,16,0" VerticalAlignment="Center">
+                                            <TextBlock Text="{DynamicResource Appearance_ContextIndicatorTitle}" FontWeight="SemiBold" FontSize="13" Foreground="{DynamicResource TextFillColorPrimaryBrush}"/>
+                                            <TextBlock Text="{DynamicResource Appearance_ContextIndicatorDesc}" FontSize="11.5" Foreground="{DynamicResource TextFillColorPrimaryBrush}" Opacity="0.62" TextWrapping="Wrap" Margin="0,2,0,0"/>
+                                        </StackPanel>
+                                        <ui:ToggleSwitch Grid.Column="1" x:Name="ContextIndicatorCheck" VerticalAlignment="Center" Checked="OnBehaviorFlagChanged" Unchecked="OnBehaviorFlagChanged"/>
+                                    </Grid>
+
+                                    <Border Height="1" Background="{DynamicResource ControlStrokeColorDefaultBrush}" Opacity="0.35" Margin="0,2,0,10"/>
+
+                                    <Grid Margin="0,0,0,10">
+                                        <Grid.ColumnDefinitions>
+                                            <ColumnDefinition Width="*"/>
+                                            <ColumnDefinition Width="Auto"/>
+                                        </Grid.ColumnDefinitions>
+                                        <StackPanel Grid.Column="0" Margin="0,0,16,0" VerticalAlignment="Center">
+                                            <TextBlock Text="{DynamicResource Appearance_RendererI18nTitle}" FontWeight="SemiBold" FontSize="13" Foreground="{DynamicResource TextFillColorPrimaryBrush}"/>
+                                            <TextBlock Text="{DynamicResource Appearance_RendererI18nDesc}" FontSize="11.5" Foreground="{DynamicResource TextFillColorPrimaryBrush}" Opacity="0.62" TextWrapping="Wrap" Margin="0,2,0,0"/>
+                                        </StackPanel>
+                                        <ui:ToggleSwitch Grid.Column="1" x:Name="RendererTranslationCheck" VerticalAlignment="Center" Checked="OnBehaviorFlagChanged" Unchecked="OnBehaviorFlagChanged"/>
+                                    </Grid>
+
+                                    <Border Height="1" Background="{DynamicResource ControlStrokeColorDefaultBrush}" Opacity="0.35" Margin="0,2,0,10"/>
+
+                                    <Grid Margin="0,0,0,10">
+                                        <Grid.ColumnDefinitions>
+                                            <ColumnDefinition Width="*"/>
+                                            <ColumnDefinition Width="Auto"/>
+                                        </Grid.ColumnDefinitions>
+                                        <StackPanel Grid.Column="0" Margin="0,0,16,0" VerticalAlignment="Center">
+                                            <TextBlock Text="{DynamicResource Appearance_SuppressPopupsTitle}" FontWeight="SemiBold" FontSize="13" Foreground="{DynamicResource TextFillColorPrimaryBrush}"/>
+                                            <TextBlock Text="{DynamicResource Appearance_SuppressPopupsDesc}" FontSize="11.5" Foreground="{DynamicResource TextFillColorPrimaryBrush}" Opacity="0.62" TextWrapping="Wrap" Margin="0,2,0,0"/>
+                                        </StackPanel>
+                                        <ui:ToggleSwitch Grid.Column="1" x:Name="SuppressStockPopupsCheck" VerticalAlignment="Center" Checked="OnBehaviorFlagChanged" Unchecked="OnBehaviorFlagChanged"/>
+                                    </Grid>
+
+                                    <Border Height="1" Background="{DynamicResource ControlStrokeColorDefaultBrush}" Opacity="0.35" Margin="0,2,0,10"/>
+
+                                    <Grid>
+                                        <Grid.ColumnDefinitions>
+                                            <ColumnDefinition Width="*"/>
+                                            <ColumnDefinition Width="Auto"/>
+                                        </Grid.ColumnDefinitions>
+                                        <StackPanel Grid.Column="0" Margin="0,0,16,0" VerticalAlignment="Center">
+                                            <TextBlock Text="{DynamicResource Appearance_AllowProtocolTitle}" FontWeight="SemiBold" FontSize="13" Foreground="{DynamicResource TextFillColorPrimaryBrush}"/>
+                                            <TextBlock Text="{DynamicResource Appearance_AllowProtocolDesc}" FontSize="11.5" Foreground="{DynamicResource TextFillColorPrimaryBrush}" Opacity="0.62" TextWrapping="Wrap" Margin="0,2,0,0"/>
+                                        </StackPanel>
+                                        <ui:ToggleSwitch Grid.Column="1" x:Name="AllowProtocolCheck" VerticalAlignment="Center" Checked="OnBehaviorFlagChanged" Unchecked="OnBehaviorFlagChanged"/>
+                                    </Grid>
+                                </StackPanel>
+                            </Border>
                         </StackPanel>
                     </ScrollViewer>
                 </Grid>

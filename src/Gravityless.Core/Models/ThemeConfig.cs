@@ -2,7 +2,7 @@ namespace Gravityless.Core.Models;
 
 public class ThemeConfig
 {
-    public string Material { get; set; } = "mica"; // "mica" | "tabbed" | "acrylic" | "none"
+    public string Material { get; set; } = "none"; // "mica" | "tabbed" | "acrylic" | "none"
     public double Opacity { get; set; } = 0.72;
     public double PopupOpacity { get; set; } = 0.60;
     public string AccentColor { get; set; } = "#4285f4";
@@ -12,6 +12,11 @@ public class ThemeConfig
 
     /// <summary>Tint hover/selection states with the system accent color.</summary>
     public bool AccentInteraction { get; set; } = true;
+
+    public bool ContextIndicatorEnabled { get; set; } = true;
+    public bool RendererTranslationEnabled { get; set; } = true;
+    public bool SuppressStockPopups { get; set; } = true;
+    public bool AllowProtocolRegistration { get; set; } = false;
 
     public double NoiseAlpha { get; set; } = 0.55;
     public double NoiseFrequency { get; set; } = 0.85;

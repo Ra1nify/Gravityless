@@ -676,4 +676,14 @@
 {1}</sys:String>
     <sys:String x:Key="Accounts_VerifyNoIdentity">자격 증명에 ID가 없습니다</sys:String>
     <sys:String x:Key="Accounts_VerifyEmailMismatch">자격 증명이 다른 계정에 속합니다</sys:String>
+    <sys:String x:Key="Appearance_BehaviorCardTitle">동작 및 통합</sys:String>
+    <sys:String x:Key="Appearance_BehaviorCardDesc">Antigravity에 주입되는 런타임 확장 기능과 샌드박스 후크를 제어합니다.</sys:String>
+    <sys:String x:Key="Appearance_ContextIndicatorTitle">컨텍스트 창 링 표시기</sys:String>
+    <sys:String x:Key="Appearance_ContextIndicatorDesc">모델 선택기 옆에 컨텍스트 사용량 링을 표시합니다.</sys:String>
+    <sys:String x:Key="Appearance_RendererI18nTitle">Antigravity UI 번역</sys:String>
+    <sys:String x:Key="Appearance_RendererI18nDesc">선택한 표시 언어를 Antigravity 메뉴 및 렌더러 UI에 적용합니다.</sys:String>
+    <sys:String x:Key="Appearance_SuppressPopupsTitle">기본 업데이터 및 마법사 차단</sys:String>
+    <sys:String x:Key="Appearance_SuppressPopupsDesc">Antigravity 내장 자동 업데이트 및 IDE 설치 마법사를 비활성화합니다(재시작 필요).</sys:String>
+    <sys:String x:Key="Appearance_AllowProtocolTitle">antigravity:// 프로토콜 등록 허용</sys:String>
+    <sys:String x:Key="Appearance_AllowProtocolDesc">인스턴스가 기본 antigravity:// 핸들러로 등록되도록 허용합니다(재시작 필요).</sys:String>
 </ResourceDictionary>

@@ -676,4 +676,14 @@
 {1}</sys:String>
     <sys:String x:Key="Accounts_VerifyNoIdentity">Zugangsdaten besitzen keine Identität</sys:String>
     <sys:String x:Key="Accounts_VerifyEmailMismatch">Zugangsdaten gehören zu einem anderen Konto</sys:String>
+    <sys:String x:Key="Appearance_BehaviorCardTitle">Verhalten &amp; Integration</sys:String>
+    <sys:String x:Key="Appearance_BehaviorCardDesc">Injizierte Antigravity-Erweiterungen und Sandbox-Hooks steuern.</sys:String>
+    <sys:String x:Key="Appearance_ContextIndicatorTitle">Kontextfenster-Ringanzeige</sys:String>
+    <sys:String x:Key="Appearance_ContextIndicatorDesc">Kontextauslastungsring neben der Modellauswahl anzeigen.</sys:String>
+    <sys:String x:Key="Appearance_RendererI18nTitle">Antigravity-Oberfläche übersetzen</sys:String>
+    <sys:String x:Key="Appearance_RendererI18nDesc">Gewählte Anzeigesprache auf Menüs und Renderer-UI von Antigravity anwenden.</sys:String>
+    <sys:String x:Key="Appearance_SuppressPopupsTitle">Original-Updater und Assistent unterdrücken</sys:String>
+    <sys:String x:Key="Appearance_SuppressPopupsDesc">Integrierten Auto-Updater und IDE-Assistenten deaktivieren (Neustart erforderlich).</sys:String>
+    <sys:String x:Key="Appearance_AllowProtocolTitle">antigravity://-Protokollregistrierung erlauben</sys:String>
+    <sys:String x:Key="Appearance_AllowProtocolDesc">Instanzen als Standard-Handler für antigravity:// registrieren lassen (Neustart erforderlich).</sys:String>
 </ResourceDictionary>

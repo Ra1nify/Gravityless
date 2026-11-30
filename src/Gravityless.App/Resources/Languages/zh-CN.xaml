@@ -676,4 +676,14 @@
 {1}</sys:String>
     <sys:String x:Key="Accounts_VerifyNoIdentity">凭据缺少身份信息</sys:String>
     <sys:String x:Key="Accounts_VerifyEmailMismatch">凭据属于其他账号</sys:String>
+    <sys:String x:Key="Appearance_BehaviorCardTitle">行为与集成</sys:String>
+    <sys:String x:Key="Appearance_BehaviorCardDesc">控制注入到 Antigravity 的运行时增强与沙盒拦截。</sys:String>
+    <sys:String x:Key="Appearance_ContextIndicatorTitle">上下文窗口指示器</sys:String>
+    <sys:String x:Key="Appearance_ContextIndicatorDesc">在模型选择器旁显示上下文占用圆环与详情弹窗。</sys:String>
+    <sys:String x:Key="Appearance_RendererI18nTitle">翻译 Antigravity 界面</sys:String>
+    <sys:String x:Key="Appearance_RendererI18nDesc">将当前所选语言应用到 Antigravity 原生菜单与渲染界面。</sys:String>
+    <sys:String x:Key="Appearance_SuppressPopupsTitle">屏蔽原版更新与向导弹窗</sys:String>
+    <sys:String x:Key="Appearance_SuppressPopupsDesc">禁用 Antigravity 内置自动更新与 IDE 安装向导（重启实例生效）。</sys:String>
+    <sys:String x:Key="Appearance_AllowProtocolTitle">允许注册 antigravity:// 协议</sys:String>
+    <sys:String x:Key="Appearance_AllowProtocolDesc">允许实例注册系统默认 antigravity:// 协议处理器（重启实例生效）。</sys:String>
 </ResourceDictionary>

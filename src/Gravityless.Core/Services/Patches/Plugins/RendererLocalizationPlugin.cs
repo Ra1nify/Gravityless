@@ -122,6 +122,7 @@ module.exports = {
         }
 
         function injectI18n(wc) {
+            if (ctx.theme && ctx.theme.rendererTranslation === false) return;
             if (!wc || typeof wc.executeJavaScript !== 'function') return;
             const loc = global.__gravitylessLocale || process.env.GRAVITYLESS_LOCALE || 'zh-CN';
             const dict = readDict(loc);
@@ -330,19 +331,30 @@ module.exports = {
             } catch (_) {}
         }
 
-        ctx.onDomReady(injectI18n);
-        ctx.onLocaleChanged(function(newLang, allWc) {
-            const dict = readDict(newLang);
-            const code = 'window.__gravityless_lang = ' + JSON.stringify(newLang) + '; '
+        function broadcastLocaleToAll(newLang, allWc) {
+            const enabled = !ctx.theme || ctx.theme.rendererTranslation !== false;
+            const effectiveLang = enabled ? newLang : 'en-US';
+            const dict = enabled ? readDict(effectiveLang) : {};
+            const code = 'window.__gravityless_lang = ' + JSON.stringify(effectiveLang) + '; '
                 + 'if (window.__gravityless_set_lang) { window.__gravityless_set_lang('
-                + JSON.stringify(newLang) + ', ' + JSON.stringify(dict) + '); } '
-                + 'try { window.dispatchEvent(new CustomEvent("gl:lang-changed", { detail: ' + JSON.stringify(newLang) + ' })); } catch (_) {}';
+                + JSON.stringify(effectiveLang) + ', ' + JSON.stringify(dict) + '); } '
+                + 'try { window.dispatchEvent(new CustomEvent("gl:lang-changed", { detail: ' + JSON.stringify(effectiveLang) + ' })); } catch (_) {}';
             for (const wc of allWc) {
                 try {
-                    if (!wc.isDestroyed()) wc.executeJavaScript(code).catch(function () {});
+                    if (!wc.isDestroyed()) {
+                        if (enabled) injectI18n(wc);
+                        wc.executeJavaScript(code).catch(function () {});
+                    }
                 } catch (_) {}
             }
+        }
+
+        ctx.onDomReady(injectI18n);
+        ctx.onThemeReload(function(allWc) {
+            const loc = global.__gravitylessLocale || process.env.GRAVITYLESS_LOCALE || 'zh-CN';
+            broadcastLocaleToAll(loc, allWc);
         });
+        ctx.onLocaleChanged(broadcastLocaleToAll);
     }
 };
 """;

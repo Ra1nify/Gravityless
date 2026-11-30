@@ -676,4 +676,14 @@
 {1}</sys:String>
     <sys:String x:Key="Accounts_VerifyNoIdentity">credential has no identity</sys:String>
     <sys:String x:Key="Accounts_VerifyEmailMismatch">credential belongs to another account</sys:String>
+    <sys:String x:Key="Appearance_BehaviorCardTitle">Behavior &amp; Integration</sys:String>
+    <sys:String x:Key="Appearance_BehaviorCardDesc">Control injected Antigravity runtime enhancements and sandbox hooks.</sys:String>
+    <sys:String x:Key="Appearance_ContextIndicatorTitle">Context window ring indicator</sys:String>
+    <sys:String x:Key="Appearance_ContextIndicatorDesc">Show the context usage ring next to the model selector.</sys:String>
+    <sys:String x:Key="Appearance_RendererI18nTitle">Translate Antigravity UI</sys:String>
+    <sys:String x:Key="Appearance_RendererI18nDesc">Apply the selected display language to Antigravity menus and renderer UI.</sys:String>
+    <sys:String x:Key="Appearance_SuppressPopupsTitle">Suppress stock updater and wizard</sys:String>
+    <sys:String x:Key="Appearance_SuppressPopupsDesc">Disable Antigravity built-in auto-updater and IDE install wizard (restart required).</sys:String>
+    <sys:String x:Key="Appearance_AllowProtocolTitle">Allow antigravity:// protocol registration</sys:String>
+    <sys:String x:Key="Appearance_AllowProtocolDesc">Let instances register as the default antigravity:// handler (restart required).</sys:String>
 </ResourceDictionary>

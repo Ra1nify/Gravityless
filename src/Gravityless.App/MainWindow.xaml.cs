@@ -211,6 +211,22 @@ public partial class MainWindow
                 {
                     AccentInteractionCheck.IsChecked = _daemon.AccentInteraction;
                 }
+                if (ContextIndicatorCheck != null)
+                {
+                    ContextIndicatorCheck.IsChecked = _daemon.ContextIndicatorEnabled;
+                }
+                if (RendererTranslationCheck != null)
+                {
+                    RendererTranslationCheck.IsChecked = _daemon.RendererTranslationEnabled;
+                }
+                if (SuppressStockPopupsCheck != null)
+                {
+                    SuppressStockPopupsCheck.IsChecked = _daemon.SuppressStockPopups;
+                }
+                if (AllowProtocolCheck != null)
+                {
+                    AllowProtocolCheck.IsChecked = _daemon.AllowProtocolRegistration;
+                }
 
                 ThemeService.Update(mat, opacity, _daemon.PopupOpacity);
                 ThemeService.ApplyTheme(this);
@@ -2914,6 +2930,16 @@ public partial class MainWindow
     {
         if (_isInitializingTheme || _daemon == null) return;
         _daemon.UpdateAccentInteraction(AccentInteractionCheck?.IsChecked == true);
+    }
+
+    private void OnBehaviorFlagChanged(object sender, RoutedEventArgs e)
+    {
+        if (_isInitializingTheme || _daemon == null) return;
+        _daemon.UpdateFeatureFlags(
+            contextIndicator: ContextIndicatorCheck?.IsChecked == true,
+            rendererTranslation: RendererTranslationCheck?.IsChecked == true,
+            suppressStockPopups: SuppressStockPopupsCheck?.IsChecked == true,
+            allowProtocol: AllowProtocolCheck?.IsChecked == true);
     }
 
     /// <summary>Popup opacity is fixed; the slider was removed.</summary>

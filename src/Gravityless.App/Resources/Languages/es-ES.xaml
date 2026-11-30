@@ -676,4 +676,14 @@
 {1}</sys:String>
     <sys:String x:Key="Accounts_VerifyNoIdentity">la credencial no tiene identidad</sys:String>
     <sys:String x:Key="Accounts_VerifyEmailMismatch">la credencial pertenece a otra cuenta</sys:String>
+    <sys:String x:Key="Appearance_BehaviorCardTitle">Comportamiento e integración</sys:String>
+    <sys:String x:Key="Appearance_BehaviorCardDesc">Controla las mejoras inyectadas y los hooks del entorno aislado de Antigravity.</sys:String>
+    <sys:String x:Key="Appearance_ContextIndicatorTitle">Indicador de ventana de contexto</sys:String>
+    <sys:String x:Key="Appearance_ContextIndicatorDesc">Mostrar el anillo de uso de contexto junto al selector de modelo.</sys:String>
+    <sys:String x:Key="Appearance_RendererI18nTitle">Traducir la interfaz de Antigravity</sys:String>
+    <sys:String x:Key="Appearance_RendererI18nDesc">Aplicar el idioma seleccionado a los menús y la interfaz de Antigravity.</sys:String>
+    <sys:String x:Key="Appearance_SuppressPopupsTitle">Ocultar actualizador y asistente nativos</sys:String>
+    <sys:String x:Key="Appearance_SuppressPopupsDesc">Desactivar el actualizador automático y el asistente IDE integrados (requiere reinicio).</sys:String>
+    <sys:String x:Key="Appearance_AllowProtocolTitle">Permitir registro de protocolo antigravity://</sys:String>
+    <sys:String x:Key="Appearance_AllowProtocolDesc">Permitir que las instancias se registren como controlador antigravity:// predeterminado (requiere reinicio).</sys:String>
 </ResourceDictionary>

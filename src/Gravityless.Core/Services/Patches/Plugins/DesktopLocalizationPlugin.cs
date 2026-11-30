@@ -20,6 +20,7 @@ module.exports = {
         const getLocale = ctx.utils.getLocale || (() => 'zh-CN');
 
         function getLocaleKey() {
+            if (ctx.theme && ctx.theme.rendererTranslation === false) return 'en';
             const loc = String(getLocale() || 'en-US').toLowerCase();
             if (loc === 'zh-tw' || loc === 'zh-hk' || loc === 'zh-mo' || loc.startsWith('zh-hant')) return 'zh-Hant';
             if (loc.startsWith('zh')) return 'zh-Hans';

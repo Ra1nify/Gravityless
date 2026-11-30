@@ -17,30 +17,34 @@ public sealed class ProcessSandboxPlugin : IPatchPlugin
 module.exports = {
     id: 'process-sandbox',
     init: function(ctx) {
-        const { electron, cp, fs, path, distDir } = ctx;
+        const { electron, cp, fs, path, distDir, loadedConfig } = ctx;
+        const suppressPopups = process.env.GRAVITYLESS_SUPPRESS_STOCK_POPUPS !== '0' && loadedConfig?.SuppressStockPopups !== false;
+        const allowProtocol = process.env.GRAVITYLESS_ALLOW_PROTOCOL === '1' || loadedConfig?.AllowProtocolRegistration === true;
 
         // Suppress unwanted wizard popups & auto-updater in multi-instance sandbox
-        try {
-            const ideWizardPath = path.join(distDir, 'ideInstall', 'wizard.js');
-            if (fs.existsSync(ideWizardPath)) {
-                const ideWizard = require(ideWizardPath);
-                if (ideWizard) {
-                    ideWizard.maybeShowIdeInstallWizard = async function() { return false; };
-                    ideWizard.showIdeInstallWizard = async function() { return; };
+        if (suppressPopups) {
+            try {
+                const ideWizardPath = path.join(distDir, 'ideInstall', 'wizard.js');
+                if (fs.existsSync(ideWizardPath)) {
+                    const ideWizard = require(ideWizardPath);
+                    if (ideWizard) {
+                        ideWizard.maybeShowIdeInstallWizard = async function() { return false; };
+                        ideWizard.showIdeInstallWizard = async function() { return; };
+                    }
                 }
-            }
-        } catch (_) {}
+            } catch (_) {}
 
-        try {
-            const updaterPath = path.join(distDir, 'updater.js');
-            if (fs.existsSync(updaterPath)) {
-                const updater = require(updaterPath);
-                if (updater) {
-                    updater.initAutoUpdater = function() {};
-                    updater.checkForUpdates = function() {};
+            try {
+                const updaterPath = path.join(distDir, 'updater.js');
+                if (fs.existsSync(updaterPath)) {
+                    const updater = require(updaterPath);
+                    if (updater) {
+                        updater.initAutoUpdater = function() {};
+                        updater.checkForUpdates = function() {};
+                    }
                 }
-            }
-        } catch (_) {}
+            } catch (_) {}
+        }
 
         // Hook child_process.spawn / fork for Language Server arguments
         function patchArgs(args) {
@@ -75,13 +79,17 @@ module.exports = {
 
         // Prevent host app from reclaiming antigravity:// protocol and enforce Chromium locale switch
         if (electron.app) {
-            electron.app.setAsDefaultProtocolClient = function() {
-                return false;
-            };
+            if (!allowProtocol) {
+                electron.app.setAsDefaultProtocolClient = function() {
+                    return false;
+                };
+            }
 
-            if (process.env.GRAVITYLESS_LOCALE) {
+            const rendererI18n = process.env.GRAVITYLESS_RENDERER_I18N !== '0' && loadedConfig?.RendererTranslationEnabled !== false;
+            const chromiumLang = rendererI18n ? process.env.GRAVITYLESS_LOCALE : 'en-US';
+            if (chromiumLang) {
                 try {
-                    electron.app.commandLine.appendSwitch('lang', process.env.GRAVITYLESS_LOCALE);
+                    electron.app.commandLine.appendSwitch('lang', chromiumLang);
                 } catch (_) {}
             }
         }
