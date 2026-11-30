@@ -1,4 +1,4 @@
-# Build Gravityless installers for win-x64 and win-arm64.
+﻿# Build Gravityless installers for win-x64 and win-arm64.
 #
 #   .\build.ps1                    # both architectures, unsigned
 #   .\build.ps1 -Arch x64          # one architecture
@@ -98,14 +98,14 @@ if (-not $versionCode) {
 $version = $Version
 Write-Host "Gravityless $version (code: $versionCode)" -ForegroundColor Cyan
 
-# Locate Inno Setup Compiler (ISCC.exe)
+# Locate Inno Setup Compiler (ISCC.exe) — prefer Inno Setup 7 over 6
 $iscc = @(
+    "${env:ProgramFiles}\Inno Setup 7\ISCC.exe"
+    "${env:ProgramFiles(x86)}\Inno Setup 7\ISCC.exe"
+    "${env:LOCALAPPDATA}\Programs\Inno Setup 7\ISCC.exe"
     "${env:ProgramFiles(x86)}\Inno Setup 6\ISCC.exe"
     "${env:ProgramFiles}\Inno Setup 6\ISCC.exe"
     "${env:LOCALAPPDATA}\Programs\Inno Setup 6\ISCC.exe"
-    "${env:ProgramFiles(x86)}\Inno Setup 7\ISCC.exe"
-    "${env:ProgramFiles}\Inno Setup 7\ISCC.exe"
-    "${env:LOCALAPPDATA}\Programs\Inno Setup 7\ISCC.exe"
 ) | Where-Object { Test-Path $_ } | Select-Object -First 1
 
 # Fall back to the registered install location, which may be on a non-system drive.
