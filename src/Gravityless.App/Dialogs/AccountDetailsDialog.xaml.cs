@@ -542,7 +542,7 @@ public partial class AccountDetailsDialog
             FormatCountdown(targetUtc));
     }
 
-    /// <summary>Relative time to a reset instant, in the shape "3天2小时后" / "2h 5m".</summary>
+    /// <summary>Formats relative time to a reset instant.</summary>
     private static string FormatCountdown(DateTime targetUtc)
     {
         var remaining = targetUtc - DateTime.UtcNow;

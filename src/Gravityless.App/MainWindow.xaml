@@ -1059,8 +1059,7 @@
                                         <ui:Button AutomationProperties.AutomationId="ProxySaveBtn" Content="{DynamicResource Proxy_SaveBtn}" Click="OnSaveProxyClicked" Appearance="Primary" Icon="{ui:SymbolIcon Symbol=Checkmark24}"/>
                                     </StackPanel>
 
-                                    <!-- Connectivity report. Row 0 spans the value columns because a
-                                         run has a single egress region; rows 1 and 2 are per probe. -->
+                                    <!-- Connectivity report -->
                                     <Grid x:Name="ProxyTestResultGrid" Margin="0,14,0,0" Visibility="Collapsed">
                                         <Grid.ColumnDefinitions>
                                             <ColumnDefinition Width="Auto" MinWidth="110"/>

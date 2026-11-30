@@ -41,10 +41,10 @@ public sealed class PatchLoader
     public static string NormalizeMaterialName(string? material) =>
         material?.Trim().ToLowerInvariant() switch
         {
+            "mica" => "mica",
             "tabbed" => "tabbed",
             "acrylic" => "acrylic",
-            "none" => "none",
-            _ => "mica"
+            _ => "none"
         };
 
     /// <summary>
@@ -362,7 +362,7 @@ public sealed class PatchLoader
 
     const initialMaterial = process.env.GRAVITYLESS_MICA_MATERIAL || loadedConfig?.Material || '{{context.Material}}';
     const resolvedMaterial = (initialMaterial === 'tabbed' || initialMaterial === 'mica' || initialMaterial === 'acrylic' || initialMaterial === 'none')
-        ? initialMaterial : 'mica';
+        ? initialMaterial : 'none';
     let parsedAlpha = Number(process.env.GRAVITYLESS_MICA_OPACITY ?? loadedConfig?.Opacity ?? '{{context.SafeOpacity}}');
     if (isNaN(parsedAlpha)) parsedAlpha = 0.72;
 

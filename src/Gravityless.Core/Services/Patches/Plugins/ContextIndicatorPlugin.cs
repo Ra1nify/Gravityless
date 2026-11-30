@@ -77,7 +77,7 @@ module.exports = {
                 ? '0 8px 16px -4px rgba(0, 0, 0, 0.14), 0 0 2px 0 rgba(0, 0, 0, 0.12)'
                 : '0 8px 16px -4px rgba(0, 0, 0, 0.36), 0 0 2px 0 rgba(0, 0, 0, 0.28)';
 
-            // 5-tier semantic color palette by percentage: 蓝 -> 绿 -> 黄 -> 橙 -> 红
+            // 5-tier percentage palette (blue, green, yellow, orange, red).
             const blueColor = isLight ? '#0078D4' : '#4CC2FF';
             const blueSoft = isLight ? 'rgba(0, 120, 212, 0.14)' : 'rgba(76, 194, 255, 0.16)';
             const greenColor = isLight ? '#107C10' : '#6CCB5F';

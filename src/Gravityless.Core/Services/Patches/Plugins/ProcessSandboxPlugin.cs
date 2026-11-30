@@ -77,7 +77,7 @@ module.exports = {
             return origFork.call(this, modulePath, args, opts);
         };
 
-        // Prevent host app from reclaiming antigravity:// protocol and enforce Chromium locale switch
+        // Configure antigravity:// protocol handler and Chromium locale switch
         if (electron.app) {
             if (!allowProtocol) {
                 electron.app.setAsDefaultProtocolClient = function() {

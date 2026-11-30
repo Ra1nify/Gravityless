@@ -41,14 +41,14 @@ public class GravitylessDaemon : IDisposable
     private readonly string _baseDir;
     private readonly string _themeConfigFile;
 
-    /// <summary>Maps unknown material names to "mica".</summary>
+    /// <summary>Normalizes material name; unknown values default to "none".</summary>
     public static string NormalizeMaterial(string? material) =>
         material?.Trim().ToLowerInvariant() switch
         {
+            "mica" => "mica",
             "tabbed" => "tabbed",
             "acrylic" => "acrylic",
-            "none" => "none",
-            _ => "mica"
+            _ => "none"
         };
 
 
