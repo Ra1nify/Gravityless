@@ -54,36 +54,69 @@ module.exports = {
             return {};
         }
 
-        function translateDynamicZh(text) {
-            const lang = window.__gravityless_lang || '';
-            if (!lang.startsWith('zh')) return null;
+        function translateDynamic(text) {
+            const rawLang = String(window.__gravityless_lang || '').toLowerCase();
+            const key = (rawLang === 'zh-tw' || rawLang === 'zh-hk' || rawLang === 'zh-mo' || rawLang.startsWith('zh-hant')) ? 'zh-Hant'
+                : rawLang.startsWith('zh') ? 'zh-Hans'
+                : rawLang.startsWith('ja') ? 'ja'
+                : rawLang.startsWith('ko') ? 'ko'
+                : rawLang.startsWith('fr') ? 'fr'
+                : rawLang.startsWith('de') ? 'de'
+                : rawLang.startsWith('es') ? 'es'
+                : 'en';
+            if (key === 'en') return null;
+
+            const T = {
+                'zh-Hans': { credits: '可用 AI 积分: ', resets: '重置倒计时: ', lt1m: '不到 1 分钟', d: ' 天 ', h: ' 小时 ', m: ' 分钟', limit: ' 配额限制', days: ' 天', comments: ' 条批注', agents: ' 个 Agent 正在运行', weekly: '每周', fiveHour: '5 小时', usedQuota: (s, dur) => `已使用部分${s}额度，将于 ${dur} 后完全刷新。`, feedbackAs: (u) => `以 ${u} 身份发送反馈`, permDel: (p, n) => `永久删除 ${p}（含 ${n} 个活跃对话）。`, inclConv: (n) => `，含 ${n} 个活跃对话。`, activeConv: (n) => `${n} 个活跃对话。` },
+                'zh-Hant': { credits: '可用 AI 點數: ', resets: '重設倒數: ', lt1m: '不到 1 分鐘', d: ' 天 ', h: ' 小時 ', m: ' 分鐘', limit: ' 配額限制', days: ' 天', comments: ' 則註解', agents: ' 個 Agent 正在執行', weekly: '每週', fiveHour: '5 小時', usedQuota: (s, dur) => `已使用部分${s}額度，將於 ${dur} 後完全重新整理。`, feedbackAs: (u) => `以 ${u} 身分傳送意見回饋`, permDel: (p, n) => `永久刪除 ${p}（含 ${n} 個作用中對話）。`, inclConv: (n) => `，含 ${n} 個作用中對話。`, activeConv: (n) => `${n} 個作用中對話。` },
+                'ja': { credits: '利用可能な AI クレジット: ', resets: 'リセットまで: ', lt1m: '1 分未満', d: '日 ', h: '時間 ', m: '分', limit: ' 制限', days: ' 日', comments: ' 件のコメント', agents: ' 個のエージェントが実行中', weekly: '週間', fiveHour: '5時間', usedQuota: (s, dur) => `${s}上限の一部を使用済みです。${dur} 後に完全にリセットされます。`, feedbackAs: (u) => `${u} としてフィードバックを送信`, permDel: (p, n) => `${p}（アクティブな会話 ${n} 件を含む）を完全に削除します。`, inclConv: (n) => `（アクティブな会話 ${n} 件を含む）。`, activeConv: (n) => `アクティブな会話 ${n} 件。` },
+                'ko': { credits: '사용 가능한 AI 크레딧: ', resets: '초기화까지: ', lt1m: '1분 미만', d: '일 ', h: '시간 ', m: '분', limit: ' 한도', days: '일', comments: '개의 댓글', agents: '개 에이전트 실행 중', weekly: '주간', fiveHour: '5시간', usedQuota: (s, dur) => `${s} 한도의 일부를 사용했습니다. ${dur} 후 완전히 초기화됩니다.`, feedbackAs: (u) => `${u}(으)로 피드백 보내기`, permDel: (p, n) => `${p} 및 활성 대화 ${n}개를 영구 삭제합니다.`, inclConv: (n) => ` (활성 대화 ${n}개 포함).`, activeConv: (n) => `활성 대화 ${n}개.` },
+                'fr': { credits: 'Crédits IA disponibles : ', resets: 'Réinitialisation dans ', lt1m: 'moins de 1 min', d: ' j ', h: ' h ', m: ' min', limit: ' limite', days: ' j', comments: ' commentaire(s)', agents: ' agent(s) en cours', weekly: 'hebdomadaire', fiveHour: '5 heures', usedQuota: (s, dur) => `Une partie de votre limite ${s} est utilisée ; réinitialisation complète dans ${dur}.`, feedbackAs: (u) => `Envoyer un commentaire en tant que ${u}`, permDel: (p, n) => `Supprimer définitivement ${p} avec ${n} conversation(s) active(s).`, inclConv: (n) => ` dont ${n} conversation(s) active(s).`, activeConv: (n) => `${n} conversation(s) active(s).` },
+                'de': { credits: 'Verfügbares KI-Guthaben: ', resets: 'Zurücksetzung in ', lt1m: 'unter 1 Min.', d: ' T ', h: ' Std. ', m: ' Min.', limit: ' Limit', days: ' Tage', comments: ' Kommentar(e)', agents: ' Agent(en) aktiv', weekly: 'wöchentliches', fiveHour: '5-Stunden-', usedQuota: (s, dur) => `Ein Teil Ihres ${s} Limits wurde verbraucht; vollständige Aktualisierung in ${dur}.`, feedbackAs: (u) => `Feedback senden als ${u}`, permDel: (p, n) => `${p} einschließlich ${n} aktiver Unterhaltung(en) dauerhaft löschen.`, inclConv: (n) => ` einschließlich ${n} aktiver Unterhaltung(en).`, activeConv: (n) => `${n} aktive Unterhaltung(en).` },
+                'es': { credits: 'Créditos de IA disponibles: ', resets: 'Se restablece en ', lt1m: 'menos de 1 min', d: ' d ', h: ' h ', m: ' min', limit: ' límite', days: ' días', comments: ' comentario(s)', agents: ' agente(s) en ejecución', weekly: 'semanal', fiveHour: 'de 5 horas', usedQuota: (s, dur) => `Has usado parte de tu límite ${s}; se restablecerá por completo en ${dur}.`, feedbackAs: (u) => `Enviar comentarios como ${u}`, permDel: (p, n) => `Eliminar permanentemente ${p} incluyendo ${n} conversación(es) activa(s).`, inclConv: (n) => ` incluyendo ${n} conversación(es) activa(s).`, activeConv: (n) => `${n} conversación(es) activa(s).` }
+            }[key];
+
+            const formatDur = (s) => s
+                .replace(/,/g, '')
+                .replace(/<\s*1m/gi, T.lt1m)
+                .replace(/(\d+)\s*(?:days?|d)\b/gi, '$1' + T.d)
+                .replace(/(\d+)\s*(?:hours?|h)\b/gi, '$1' + T.h)
+                .replace(/(\d+)\s*(?:minutes?|m)\b/gi, '$1' + T.m)
+                .replace(/\s+/g, ' ')
+                .trim();
 
             let m = text.match(/^Available AI credits:\s*(.+)$/);
-            if (m) return '可用 AI 积分: ' + m[1];
+            if (m) return T.credits + m[1];
 
             m = text.match(/^Resets in\s+(.+)$/);
-            if (m) {
-                const dur = m[1]
-                    .replace(/<\s*1m/gi, '不到 1 分钟')
-                    .replace(/(\d+)\s*d\b/gi, '$1 天 ')
-                    .replace(/(\d+)\s*h\b/gi, '$1 小时 ')
-                    .replace(/(\d+)\s*m\b/gi, '$1 分钟')
-                    .replace(/\s+/g, ' ')
-                    .trim();
-                return '重置倒计时: ' + dur;
-            }
+            if (m) return T.resets + formatDur(m[1]);
 
             m = text.match(/^(\d+[smhd])\s+limit$/i);
-            if (m) return m[1] + ' 配额限制';
+            if (m) return m[1] + T.limit;
 
             m = text.match(/^(\d+)\s+days?$/i);
-            if (m) return m[1] + ' 天';
+            if (m) return m[1] + T.days;
 
             m = text.match(/^(\d+)\s+comments?$/i);
-            if (m) return m[1] + ' 条批注';
+            if (m) return m[1] + T.comments;
 
             m = text.match(/^(\d+)\s+agents?\s+running$/i);
-            if (m) return m[1] + ' 个 Agent 正在运行';
+            if (m) return m[1] + T.agents;
+
+            m = text.match(/^You have used some of your (weekly|5-hour) limit,\s*it will fully refresh in (.+)\.$/i);
+            if (m) return T.usedQuota(m[1].toLowerCase() === 'weekly' ? T.weekly : T.fiveHour, formatDur(m[2]));
+
+            m = text.match(/^Send feedback as (.+)$/i);
+            if (m) return T.feedbackAs(m[1]);
+
+            m = text.match(/^Permanently delete (.+?) including (\d+)\s+active conversations?\.?$/i);
+            if (m) return T.permDel(m[1], m[2]);
+
+            m = text.match(/^including\s+(\d+)\s+active conversations?\.?$/i);
+            if (m) return T.inclConv(m[1]);
+
+            m = text.match(/^(\d+)\s+active conversations?\.?$/i);
+            if (m) return T.activeConv(m[1]);
 
             return null;
         }
@@ -98,20 +131,30 @@ module.exports = {
                 window.__gravityless_lang = ${JSON.stringify(loc)};
                 window.__gravityless_i18n_dict = ${ds};
 
-                const EXCLUDED_TAGS = ['PRE', 'CODE', 'SAMP', 'KBD'];
+                const EXCLUDED_TAGS = ['PRE', 'CODE', 'SAMP', 'KBD', 'TEXTAREA', 'INPUT', 'SELECT', 'OPTION', 'SCRIPT', 'STYLE', 'SVG', 'NOSCRIPT', 'CANVAS'];
                 const EXCLUDED_SELECTORS = [
-                    'pre', 'code', 'samp', 'kbd',
-                    '.monaco-editor', '.monaco-diff-editor',
-                    '[data-code-block]', '.syntax-highlighter',
+                    'pre', 'code', 'samp', 'kbd', 'textarea', 'input', 'select', 'option', 'svg',
+                    '.monaco-editor', '.monaco-diff-editor', '.cm-editor', '.shiki', '.hljs',
+                    '[data-code-block]', '[data-language]', '.syntax-highlighter',
                     '.xterm', '.terminal', '.console-output',
+                    '[contenteditable]', '[role="textbox"]', '[role="code"]', '[role="document"]',
                     '[data-testid="user-message-bubble"]',
                     '[data-testid="planner-response-text"]',
                     '.agent-thought-content', '.file-content', '.diff-line',
                     '[data-testid="file-preview"]', '[data-testid="pdf-viewport"]',
+                    '.markdown-body', '.prose',
                     '.gl-ctx-host', '.gl-ctx-flyout'
                 ].join(', ');
 
-                const LEAF_EXCLUDED = 'pre, code, samp, kbd, .monaco-editor, .monaco-diff-editor, [data-code-block], .xterm, .terminal, .gl-ctx-host, .gl-ctx-flyout';
+                const LEAF_EXCLUDED = '.monaco-editor, .monaco-diff-editor, .cm-editor, .xterm, .terminal, .gl-ctx-host, .gl-ctx-flyout';
+                const UI_CHROME_SELECTORS = [
+                    'button', 'a', 'label', 'th', 'h1', 'h2', 'h3', 'h4', 'h5', 'h6',
+                    'nav', 'header', 'aside', 'summary',
+                    '[role="button"]', '[role="menuitem"]', '[role="tab"]', '[role="option"]',
+                    '[role="switch"]', '[role="checkbox"]', '[role="radio"]', '[role="heading"]',
+                    '[role="dialog"]', '[role="menu"]', '[role="listbox"]', '[role="tooltip"]',
+                    '[role="tablist"]', '[data-radix-popper-content-wrapper]'
+                ].join(', ');
 
                 function isAllowed(el) {
                     if (!el || !el.closest) return false;
@@ -120,18 +163,46 @@ module.exports = {
                     return true;
                 }
 
-                ${translateDynamicZh.toString()}
+                function hasIdentifierBoundary(node, orig) {
+                    const boundaryRe = /[A-Za-z0-9_./\\$@:-]/;
+                    if (orig.length > 0 && !/^\s/.test(orig)) {
+                        const prev = node.previousSibling;
+                        if (prev && (prev.nodeType === Node.TEXT_NODE || prev.nodeType === Node.ELEMENT_NODE)) {
+                            const prevText = prev.textContent || '';
+                            if (prevText.length > 0 && boundaryRe.test(prevText[prevText.length - 1])) {
+                                return true;
+                            }
+                        }
+                    }
+                    if (orig.length > 0 && !/\s$/.test(orig)) {
+                        const next = node.nextSibling;
+                        if (next && (next.nodeType === Node.TEXT_NODE || next.nodeType === Node.ELEMENT_NODE)) {
+                            const nextText = next.textContent || '';
+                            if (nextText.length > 0 && boundaryRe.test(nextText[0])) {
+                                return true;
+                            }
+                        }
+                    }
+                    return false;
+                }
+
+                function isShortUiTerm(trimmed) {
+                    return trimmed.length <= 20 && /^[A-Za-z][A-Za-z0-9-]*$/.test(trimmed);
+                }
+
+                ${translateDynamic.toString()}
 
                 function resolveTranslation(trimmed) {
                     const d = window.__gravityless_i18n_dict;
                     if (d && d[trimmed]) return d[trimmed];
                     if (window.__gravityless_lang === 'en-US') return trimmed;
-                    return translateDynamicZh(trimmed);
+                    return translateDynamic(trimmed);
                 }
 
                 function procText(node) {
                     if (!node || node.nodeType !== Node.TEXT_NODE) return;
-                    if (!node.parentElement || !isAllowed(node.parentElement)) return;
+                    const parent = node.parentElement;
+                    if (!parent || !isAllowed(parent)) return;
                     const currentVal = node.nodeValue;
                     if (node.__gravityless_written !== undefined && currentVal !== node.__gravityless_written) {
                         node.__gravityless_orig = currentVal;
@@ -142,6 +213,8 @@ module.exports = {
                     const orig = node.__gravityless_orig;
                     const trimmed = orig.trim();
                     if (!trimmed) return;
+                    if (hasIdentifierBoundary(node, orig)) return;
+                    if (isShortUiTerm(trimmed) && !parent.closest(UI_CHROME_SELECTORS)) return;
                     const target = resolveTranslation(trimmed);
                     if (target) {
                         const trans = orig.replace(trimmed, target);

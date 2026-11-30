@@ -14,7 +14,7 @@ public sealed class PatchLoader
     public const string BootstrapEntryMarker = "/* GRAVITYLESS_BOOTSTRAP_ENTRY */";
     public const string BootstrapFileName = "gravityless-bootstrap.js";
     public const string PluginsDirName = "gravityless-plugins";
-    public const int PatchVersion = 66;
+    public const int PatchVersion = 69;
     public static readonly string PatchStamp = $"/* GRAVITYLESS_BOOTSTRAP_VERSION: {PatchVersion} */";
 
     private readonly IReadOnlyList<IPatchPlugin> _plugins;
@@ -353,8 +353,11 @@ public sealed class PatchLoader
         return typeof url === 'string' && /^https?:\/\/(127\.0\.0\.1|localhost)(:\d+)?(\/|$)/i.test(url);
     }
 
+    function getLocale() {
+        return global.__gravitylessLocale || process.env.GRAVITYLESS_LOCALE || 'zh-CN';
+    }
     function isZhLocale() {
-        return (global.__gravitylessLocale || process.env.GRAVITYLESS_LOCALE || 'zh-CN').startsWith('zh');
+        return getLocale().startsWith('zh');
     }
 
     const initialMaterial = process.env.GRAVITYLESS_MICA_MATERIAL || loadedConfig?.Material || '{{context.Material}}';
@@ -405,7 +408,7 @@ public sealed class PatchLoader
         distDir: __dirname,
         loadedConfig,
         theme,
-        utils: { clamp, isHubUrl, isZhLocale },
+        utils: { clamp, isHubUrl, getLocale, isZhLocale },
         onReady: function(fn) { if (typeof fn === 'function') hooks.ready.push(fn); },
         onDomReady: function(fn) { if (typeof fn === 'function') hooks.domReady.push(fn); },
         onDidFinishLoad: function(fn) { if (typeof fn === 'function') hooks.didFinishLoad.push(fn); },

@@ -197,13 +197,37 @@ public static class LocalizationService
         LanguageChanged?.Invoke(lang);
     }
 
-    // Merges the XAML dictionary first, then JSON entries as per-key overrides; non en-US falls back to zh-CN.
+    private static readonly HashSet<string> SupportedXamlLanguages = new(StringComparer.OrdinalIgnoreCase)
+    {
+        "en-US", "zh-CN", "zh-TW", "zh-HK", "ja-JP", "ko-KR", "fr-FR", "de-DE", "es-ES"
+    };
+
+    private static string ResolveXamlLanguage(string lang)
+    {
+        if (string.IsNullOrWhiteSpace(lang)) return "en-US";
+        var normalized = lang.Trim();
+        if (SupportedXamlLanguages.Contains(normalized)) return normalized;
+        if (normalized.Equals("zh-SG", StringComparison.OrdinalIgnoreCase)) return "zh-CN";
+        if (normalized.StartsWith("zh-Hant", StringComparison.OrdinalIgnoreCase)
+            || normalized.StartsWith("zh-TW", StringComparison.OrdinalIgnoreCase)) return "zh-TW";
+        if (normalized.StartsWith("zh-HK", StringComparison.OrdinalIgnoreCase)
+            || normalized.StartsWith("zh-MO", StringComparison.OrdinalIgnoreCase)) return "zh-HK";
+        if (normalized.StartsWith("zh", StringComparison.OrdinalIgnoreCase)) return "zh-CN";
+        if (normalized.StartsWith("ja", StringComparison.OrdinalIgnoreCase)) return "ja-JP";
+        if (normalized.StartsWith("ko", StringComparison.OrdinalIgnoreCase)) return "ko-KR";
+        if (normalized.StartsWith("fr", StringComparison.OrdinalIgnoreCase)) return "fr-FR";
+        if (normalized.StartsWith("de", StringComparison.OrdinalIgnoreCase)) return "de-DE";
+        if (normalized.StartsWith("es", StringComparison.OrdinalIgnoreCase)) return "es-ES";
+        return "en-US";
+    }
+
+    // Merges the XAML dictionary first, then JSON entries as per-key overrides.
     private static void ApplyDictionary(string lang)
     {
         var app = Application.Current;
         if (app == null) return;
 
-        string xamlLang = string.Equals(lang, "en-US", StringComparison.OrdinalIgnoreCase) ? "en-US" : "zh-CN";
+        string xamlLang = ResolveXamlLanguage(lang);
         try
         {
             var uri = new Uri($"pack://application:,,,/Resources/Languages/{xamlLang}.xaml", UriKind.Absolute);
