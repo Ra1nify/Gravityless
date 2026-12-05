@@ -1,0 +1,123 @@
+{
+  "version_code": 236001,
+  "version": "2.36.0.01",
+  "date": "2026-11-30",
+  "previous_changelog": "https://raw.githubusercontent.com/Ra1nify/Gravityless/info/changelog-2.32.2.09.json",
+  "next_changelog": "https://raw.githubusercontent.com/Ra1nify/Gravityless/info/changelog-2.38.0.01.json",
+  "entries": [
+    {
+      "hash": "62b96bff0cf8d55b960384849bd6415293b412b8",
+      "title": "chore(release): bump official version to 2.33.0",
+      "body": "",
+      "type": "chore"
+    },
+    {
+      "hash": "8ba9e49635371d2f72ff108faf94b840554ea972",
+      "title": "feat(ci): decouple version from commit count; derive official version from updater API and build sequence from git tags",
+      "body": "",
+      "type": "feat"
+    },
+    {
+      "hash": "e332a721bee45ff464c0e8b0dd1007ce0edd5316",
+      "title": "feat(engine): dynamically request native arm64 or x64 Antigravity core matching host architecture",
+      "body": "",
+      "type": "feat"
+    },
+    {
+      "hash": "b4f2a7fc0878368476f5cb3a3d28d5d8e1242104",
+      "title": "fix(ci): unconditionally upload installer artifacts in CI workflow without triggering release",
+      "body": "",
+      "type": "fix"
+    },
+    {
+      "hash": "980e5a0c1f98a9aa220d1fa118111cecd8d5c5f3",
+      "title": "feat(core): adapt patches, summary schema, and locales for Antigravity 2.35.1",
+      "body": "- Bump default official version to 2.35.1 in Directory.Build.props and get-version.ps1\n\n- Update PatchService, InstanceService, and ProjectService for 2.35.1 onboarding keys and conversation_summaries schema\n\n- Sync zh-CN and en-US application locale JSON strings\n",
+      "type": "feat"
+    },
+    {
+      "hash": "2a67e7e9bc8621f81a48aff6c28f3dfab495d8c4",
+      "title": "fix(account-pool): fix quota sync, add dynamic field matching and experimental Argon support",
+      "body": "- Resolve Antigravity User-Agent from package.json and AppVersion so CloudCode returns full quota groups\n\n- Add CloudCode HTTP retry helper, loadCodeAssist metadata/tier discovery, and surface quota sync errors instead of swallowing them\n\n- Add QuotaGroupInfo/QuotaBucketInfo field matching (name, 5h, weekly, daily, extra windows) and nullable experimental Argon probing\n\n- Render dynamic quota groups and Argon state in AccountDetailsDialog with synced zh-CN/en-US XAML resources\n",
+      "type": "fix"
+    },
+    {
+      "hash": "b881a5ce2c4aa05862e0eee9bcde95d3d595dfef",
+      "title": "fix(core): replace runtime junctions with directory sync and fix OAuth/quota tracking",
+      "body": "- Instance & Project Memory:\n  - Replace runtime NTFS junctions for shared skills/plugins/MCP and single/multi/loose project stores with real-directory incremental sync and safe junction unwrapping (`JunctionService.UnwrapJunction` / `UnwrapAllJunctions` / `DeleteDirectorySafe`) to avoid Windows `ProcessRedirectionTrustPolicy` (`ERROR_UNTRUSTED_MOUNT_POINT`) failures after account switching.\n  - Fix `IsProjectlessConversation` so workspace chats with empty `project_id` and populated `workspace_uris` are no longer skipped; unify `file:///c%3A/...` URI normalization and exact path matching across sync and harvest paths.\n  - Fix `SyncSingleProjectOutput`, `SyncMultiProjectOutput`, and `ReconcileAndHarvestProjects` (including reversed `CopySqliteSnapshot` arguments and destructive deletion of newer local `.db` copies) with timestamp/WAL-aware merge protection.\n  - Add lock-safe WAL snapshot reads (`TryQuerySqliteSnapshot`) so `ProjectService` surfaces live unharvested instance chats, self-heals corrupted `conversation_summaries.db` via brain reindexing, merges `transcript.jsonl` / `transcript_full.jsonl` / `chunks/`, preserves all `tool_calls`, and fixes live/chunked `ForkConversation` and `DeleteConversation`.\n\n- Account Pool, OAuth Tokens & Quota Sync:\n  - Separate and persist `AccessTokenLastUsedAt`, `RefreshTokenLastUsedAt`, `RefreshTokenExpiresAt`, `RefreshTokenRevoked`, and `OAuthClientId` on `AccountProfile`, and display both Access Token and Refresh Token status, expiry, and last-used timestamps in `AccountDetailsDialog` and locales.\n  - Route CloudCode quota/assist requests dynamically to `daily-cloudcode-pa` vs `cloudcode-pa` using `UsesGcpTos` (`usesGcpTos`), handle Proto3-omitted `remainingFraction = 0` properly instead of inflating quota to 100%, update `loadCodeAssist` metadata/probe User-Agent, and accurately propagate quota failures vs token refresh success.\n  - Persist rotated refresh/id tokens, support verified multi-client OAuth cache (`OAuthClientExtractor`), and align `ProxyService` probing with the updated endpoints and client resolution.\n",
+      "type": "fix"
+    },
+    {
+      "hash": "190f5b73bc2196ef76fd7dd9ffd1e462fc22ee99",
+      "title": "fix(theme): auto-apply Mica/Tabbed backdrop on Antigravity BaseWindow and host startup",
+      "body": "- PatchService (bootstrap v59):\n  - Replace the non-firing `ready-to-show` listener on Electron `BaseWindow` with microtask/80ms delayed sync and `show` / `maximize` / `unmaximize` / `restore` / `focus` / `addChildView` hooks so DWM background materials apply cleanly on launch without requiring a manual toggle.\n  - Trigger debounced `applyMaterialToWindows` + `attach` on `dom-ready`, `did-finish-load`, `app.whenReady`, and SSE `connected` events so late-created windows synchronize immediately after initial startup.\n  - Extract `applyMaterialToWindow` with isolated `setTitleBarOverlay` error handling and exact `hubWcv` webContents matching so `clipView` in 3-layer mode is never misclassified.\n\n- GravitylessDaemon:\n  - Persist `DaemonPort` and `LocalesDir` via `SaveThemeConfig()` right after `Start()` binds its listening port.\n  - Broadcast `theme_reload` in `UpdateThemeMode()` so light/dark/auto mode switches propagate immediately to running instances.\n\n- Host WPF Window (App / ThemeService / MainWindow):\n  - Load persisted `Material`, `Opacity`, `PopupOpacity`, and `ThemeMode` from `data/theme_config.json` before `ApplySystemTheme` runs at startup.\n  - Explicitly re-apply `WindowBackdrop.RemoveBackground` + `WindowBackdrop.ApplyBackdrop` when a window HWND already exists (covering cases where `WindowBackdropType` matches the XAML default), and refresh `ThemeService.ApplyTheme` on `MainWindow.Loaded`.\n",
+      "type": "fix"
+    },
+    {
+      "hash": "adc61041908cb5859a9644abb8428c86e58daa07",
+      "title": "feat(indicator): staging",
+      "body": "",
+      "type": "feat"
+    },
+    {
+      "hash": "eb15e09dccfa0752849eb513e9f5728a81e0604e",
+      "title": "feat(indicator): fix margin",
+      "body": "",
+      "type": "feat"
+    },
+    {
+      "hash": "935259fe757977c283819c1635a50d6fac315122",
+      "title": "feat(PatchService): using PatchLoader and PatchPlugin style",
+      "body": "",
+      "type": "feat"
+    },
+    {
+      "hash": "0b437e62c6724b64b5adb2b5014a31405dd29128",
+      "title": "fix(style):indicator & global mica",
+      "body": "",
+      "type": "fix"
+    },
+    {
+      "hash": "c61acbb0179ab1c32478aaeb07689310ff02f016",
+      "title": "feat(GUI): more info display",
+      "body": "",
+      "type": "feat"
+    },
+    {
+      "hash": "373c0555acd301c7a2db3529037ab494837b25b0",
+      "title": "fix(GUI): Model Query Logic From Mapgie",
+      "body": "",
+      "type": "fix"
+    },
+    {
+      "hash": "519a65edb22b5cb53942346facb216613c9d661d",
+      "title": "refactor(GUI): win-ui",
+      "body": "",
+      "type": "refactor"
+    },
+    {
+      "hash": "3713b679f0be3611df4f442ab765b94658619199",
+      "title": "upgrade i18n scope, both language variety and hook.",
+      "body": "hello official language diff when.\n",
+      "type": ""
+    },
+    {
+      "hash": "9d3428ea7908bd95fd79f6e09910f97260be367f",
+      "title": "crud language and more option",
+      "body": "",
+      "type": ""
+    },
+    {
+      "hash": "b0bcd3b3ea60612fe8645ae73af84bbb2e0f79e2",
+      "title": "shrink, using en-us comments only",
+      "body": "",
+      "type": ""
+    },
+    {
+      "hash": "6d6760a3fb45f1d1c2e06dcc46f960ef9d5c8f07",
+      "title": "upgrade(ci):bump to preview 7.20",
+      "body": "",
+      "type": "upgrade"
+    }
+  ]
+}
