@@ -168,6 +168,7 @@
     <sys:String x:Key="AccountDetails_HardwareCapFormat">Límite modelo {0}</sys:String>
     <sys:String x:Key="AccountDetails_CheckpointerCapFormat">Checkpointer {0}</sys:String>
     <sys:String x:Key="AccountDetails_OutputCapFormat">Salida {0}</sys:String>
+    <sys:String x:Key="AccountDetails_ThinkingDiffPrefix">Diferencia de pensamiento</sys:String>
     <sys:String x:Key="AccountDetails_ModelDisabledBadge">Bloqueado</sys:String>
 
     <!-- Appearance View -->

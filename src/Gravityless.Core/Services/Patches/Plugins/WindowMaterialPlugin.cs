@@ -94,6 +94,7 @@ module.exports = {
                     return new PatchedBrowserWindow(options);
                 }
                 options = options || {};
+                const hasTitleBarOverlay = options.titleBarOverlay !== false;
                 if (theme.material !== 'none') {
                     options.backgroundMaterial = theme.material;
                     options.backgroundColor = '#00000000';
@@ -103,6 +104,7 @@ module.exports = {
                     }
                 }
                 const win = new OrigBW(options);
+                win.__gravitylessHasTitleBarOverlay = hasTitleBarOverlay;
                 if (theme.material !== 'none') {
                     applyWindowEffects(win);
                 }
@@ -126,6 +128,12 @@ module.exports = {
                 };
             }
 
+            function sanitizeLoadingHtml(raw) {
+                return raw
+                    .replace(/(<(?:html|body)\b[^>]*?\bstyle=["'][^"']*?)\bbackground\s*:\s*[^;"']+/gi, '$1background: transparent')
+                    .replace(/(\bbody\s*\{[^}]*?)\bbackground\s*:\s*[^;}"']+/gi, '$1background: transparent');
+            }
+
             function sanitizeDataUrl(url) {
                 if (typeof url !== 'string' || url.indexOf('data:text/html') !== 0) return url;
                 if (url.indexOf('%') >= 0) {
@@ -134,13 +142,12 @@ module.exports = {
                         const prefix = url.substring(0, commaIdx + 1);
                         const body = url.substring(commaIdx + 1);
                         const decoded = decodeURIComponent(body);
-                        const replaced = decoded.replace(/background:\s*[^;"'\s]+/gi, 'background: transparent !important');
-                        return prefix + encodeURIComponent(replaced);
+                        return prefix + encodeURIComponent(sanitizeLoadingHtml(decoded));
                     } catch (_) {
-                        return url.replace(/background:\s*[^;"'\s]+/gi, 'background: transparent !important');
+                        return sanitizeLoadingHtml(url);
                     }
                 }
-                return url.replace(/background:\s*[^;"'\s]+/gi, 'background: transparent !important');
+                return sanitizeLoadingHtml(url);
             }
 
             function PatchedWebContentsView(options) {
@@ -205,6 +212,7 @@ module.exports = {
                     return new PatchedBaseWindow(options);
                 }
                 options = options || {};
+                const hasTitleBarOverlay = options.titleBarOverlay !== false;
                 if (theme.material !== 'none') {
                     options.backgroundMaterial = theme.material;
                     options.backgroundColor = '#00000000';
@@ -213,6 +221,7 @@ module.exports = {
                     }
                 }
                 const win = new OrigBase(options);
+                win.__gravitylessHasTitleBarOverlay = hasTitleBarOverlay;
                 if (theme.material !== 'none') {
                     applyWindowEffects(win);
                 }
@@ -310,44 +319,11 @@ module.exports = {
             const ringA = (isLight ? 0.55 : 0.30).toFixed(2);
             const fillA = (isLight ? 0.45 : 0.22).toFixed(2);
 
-            const STOCK_BLUE = '#4285f4';
-            const useSystemAccent = !(accentInteraction === false || accentInteraction === 'false');
-            const accentSrc = useSystemAccent ? (accentHex || STOCK_BLUE) : STOCK_BLUE;
-            const accentRaw = String(accentSrc).trim().replace('#', '');
-            let ar = 66, ag = 133, ab = 244;
-            if (accentRaw.length === 6 || accentRaw.length === 8) {
-                const hex = accentRaw.length === 8 ? accentRaw.slice(2) : accentRaw;
-                const r = parseInt(hex.slice(0, 2), 16);
-                const g = parseInt(hex.slice(2, 4), 16);
-                const b = parseInt(hex.slice(4, 6), 16);
-                if (!isNaN(r) && !isNaN(g) && !isNaN(b)) { ar = r; ag = g; ab = b; }
-            }
-            const lum = 0.299 * ar + 0.587 * ag + 0.114 * ab;
-            const desat = (v) => Math.round(lum + (v - lum) * 0.45);
-            const cr = desat(ar), cg = desat(ag), cb = desat(ab);
-            const rowHover = 'rgba(' + cr + ', ' + cg + ', ' + cb + ', 0.08)';
-            const rowActive = 'rgba(' + cr + ', ' + cg + ', ' + cb + ', 0.14)';
-            const rowActiveStroke = 'rgba(' + cr + ', ' + cg + ', ' + cb + ', 0.22)';
-
-            const nA = Math.max(0, Math.min(1, Number(noiseAlpha) || 0));
-            const nF = Math.max(0.5, Math.min(2.0, Number(noiseFreq) || 0.85));
-            const nT = Math.max(0, Math.min(1, Number(noiseTint) || 0));
-            const nB = Math.max(0, Math.min(1, Number(noiseBase) || 0));
-
-            const mixWith = isLight ? 255 : 0;
-            const mixCh = (c) => Math.round(mixWith + (c - mixWith) * nT);
-            const tintR = mixCh(cr) / 255, tintG = mixCh(cg) / 255, tintB = mixCh(cb) / 255;
-
-            const coarseFreq = (nF * 0.82).toFixed(3);
-            const fineFreq = (nF * 1.55).toFixed(3);
-            const coarseA = (nA * 0.62).toFixed(3);
-            const fineA = (nA * 0.28).toFixed(3);
-            const noiseSvg = (freq, noiseOp) =>
-                'url("data:image/svg+xml;utf8,<svg xmlns=\'http://www.w3.org/2000/svg\' width=\'140\' height=\'140\'>'
-                + '<filter id=\'n\'><feTurbulence type=\'fractalNoise\' baseFrequency=\'' + freq + '\' numOctaves=\'3\' stitchTiles=\'stitch\'/>'
-                + '<feColorMatrix type=\'matrix\' values=\'0 0 0 0 ' + tintR.toFixed(3) + '  0 0 0 0 ' + tintG.toFixed(3)
-                + '  0 0 0 0 ' + tintB.toFixed(3) + '  0 0 0 ' + noiseOp + ' 0\'/></filter>'
-                + '<rect width=\'140\' height=\'140\' filter=\'url(%23n)\'/></svg>")';
+            const tv = ctx.utils.computeThemeVisuals(isLight, accentHex, accentInteraction, noiseAlpha, noiseFreq, noiseTint, noiseBase);
+            const { rowHover, rowActive, rowActiveStroke, nA, nB, mixR, mixG, mixB, noiseLayers } = tv;
+            const noiseImageRules = nA > 0
+                ? `\n    background-image: ${noiseLayers} !important;\n    background-blend-mode: normal, overlay;`
+                : '';
 
             const blurCss = nA <= 0 && nB <= 0 ? '' : `
 [role="menu"],
@@ -357,12 +333,11 @@ module.exports = {
 [aria-modal="true"],
 [data-select-popup],
 [data-testid="bottom-sheet"],
+.agy-dialog,
 .settings-modal-container,
 [cmdk-root],
 .command-palette {
-    background-color: rgba(${mixCh(cr)}, ${mixCh(cg)}, ${mixCh(cb)}, ${nB.toFixed(3)}) !important;
-    background-image: ${noiseSvg(coarseFreq, coarseA)}, ${noiseSvg(fineFreq, fineA)} !important;
-    background-blend-mode: normal, overlay;
+    background-color: rgba(${mixR}, ${mixG}, ${mixB}, ${nB.toFixed(3)}) !important;${noiseImageRules}
     backdrop-filter: blur(28px) saturate(1.8) !important;
     -webkit-backdrop-filter: blur(28px) saturate(1.8) !important;
 }
@@ -372,13 +347,16 @@ module.exports = {
 [data-radix-dropdown-menu-content],
 [data-radix-menu-content],
 [data-radix-context-menu-content],
+[data-testid="app-logo-menu"],
+[data-testid="app-logo-menu-file-submenu"],
+[data-testid="app-logo-menu-zoom-submenu"],
+.agy-overlay,
+.agy-toast,
 .surface-glass,
 body[data-agy-theme] .surface-glass,
 body[data-agy-theme] .agy-fastpick.surface-glass,
 body[data-agy-theme] .quick-input-widget.surface-glass {
-    background-color: rgba(${mixCh(cr)}, ${mixCh(cg)}, ${mixCh(cb)}, ${nB.toFixed(3)}) !important;
-    background-image: ${noiseSvg(coarseFreq, coarseA)}, ${noiseSvg(fineFreq, fineA)} !important;
-    background-blend-mode: normal, overlay;
+    background-color: rgba(${mixR}, ${mixG}, ${mixB}, ${nB.toFixed(3)}) !important;${noiseImageRules}
 }
 `;
 
@@ -419,12 +397,17 @@ body[data-agy-theme].light {
     --sidebar: transparent !important;
     --sidebar-border: transparent !important;
     --sidebar-accent: rgba(${surface}, 0.06) !important;
+    --sidebar-muted: transparent !important;
+    --sidebar-secondary: rgba(${surface}, 0.06) !important;
     --card: rgba(${popupTint}, ${pa.toFixed(2)}) !important;
     --popover: rgba(${popupTint}, ${pa.toFixed(2)}) !important;
     --color-sidebar: transparent !important;
+    --color-sidebar-muted: transparent !important;
+    --color-sidebar-secondary: rgba(${surface}, 0.06) !important;
     --color-background: transparent !important;
     --color-popover: rgba(${popupTint}, ${pa.toFixed(2)}) !important;
     --color-card: rgba(${popupTint}, ${pa.toFixed(2)}) !important;
+    --color-overlay-default: rgba(${popupTint}, ${pa.toFixed(2)}) !important;
     --agy-pane-bg: transparent !important;
     --agy-chrome-bg: transparent !important;
     --agy-surface-card: rgba(${popupTint}, ${pa.toFixed(2)}) !important;
@@ -438,14 +421,6 @@ body[data-agy-theme].light {
     --agy-border-composer: rgba(${composerRing}, ${ringA}) !important;
     --agy-backdrop-filter-composer: none !important;
     --agy-backdrop-filter-glass: none !important;
-    --vscode-sideBar-background: transparent !important;
-    --vscode-editor-background: transparent !important;
-    --vscode-panel-background: transparent !important;
-    --vscode-editorGroupHeader-tabsBackground: transparent !important;
-    --vscode-titleBar-activeBackground: transparent !important;
-    --vscode-titleBar-inactiveBackground: transparent !important;
-    --vscode-statusBar-background: transparent !important;
-    --vscode-activityBar-background: transparent !important;
 }
 
 html, body {
@@ -467,24 +442,22 @@ html, body {
 .surface-rail,
 .surface-base,
 .agy-bg-background,
+.agy-home,
+.agy-titlebar,
 .agy-shell,
 .agy-sheet,
 .agy-inset-shell,
-.agy-shell-rail,
 .agy-pane-content,
-.agy-sidebar-panel,
 .agy-sidebar-raised,
 body[data-agy-theme] .agy-shell,
+body[data-agy-theme] .agy-shell.surface-opaque,
 body[data-agy-theme] .agy-sheet,
 body[data-agy-theme] .agy-inset-shell,
+.agy-inset-shell .surface-opaque,
 body[data-agy-theme] .surface-base,
 body[data-agy-theme] .surface-rail,
-body[data-agy-theme] .agy-shell-rail,
-body[data-agy-theme] .agy-sidebar-panel,
 body[data-agy-theme] .agy-sidebar-raised,
 body[data-agy-theme] .agy-pane-content,
-body[data-agy-theme].dark .agy-shell-rail,
-body[data-agy-theme].dark .agy-sidebar-panel,
 body[data-agy-theme].dark .agy-sidebar-raised,
 [data-split-panes] .agy-sheet[data-sheet-inset] [data-tiling-pane],
 [data-split-panes] .agy-sheet[data-sheet-inset] [data-tiling-pane] > [data-pane-id],
@@ -492,45 +465,31 @@ body[data-agy-theme].dark .agy-sidebar-raised,
 .agy-sheet[data-sheet-inset] [data-main-content-body],
 .agy-inset-shell [data-side-panel-body],
 [data-testid="sidebar"],
-[data-testid="main-content"],
-.monaco-workbench,
-.monaco-workbench .part.sidebar,
-.monaco-workbench .part.panel,
-.monaco-workbench .part.editor,
-.monaco-workbench .part.titlebar,
-.monaco-workbench .part.statusbar,
-.monaco-workbench .part.activitybar,
-.monaco-workbench .pane-header,
-.monaco-editor,
-.monaco-editor .overflow-guard,
-.monaco-editor-background,
-.monaco-editor .margin,
-.monaco-list-rows,
-.xterm-viewport {
+[data-testid="main-content"] {
     background: transparent !important;
     background-color: transparent !important;
     background-image: none !important;
 }
 
-.monaco-workbench .part.sidebar,
-.monaco-workbench .part.activitybar,
-.monaco-workbench .part.titlebar,
-.monaco-workbench .part.panel,
-.monaco-workbench .part.statusbar,
-.monaco-workbench .pane-header,
 [data-testid="sidebar"] {
     border-color: transparent !important;
 }
 
 .surface-composer,
 .surface-composer-raised,
+.surface-composer-card,
 .agy-surface-composer,
+.agy-composer-footer,
+.agy-floating-composer-pill,
+.agy-floating-composer-expanded,
 [data-testid="composer"],
 .composer-container,
 body[data-agy-theme] .surface-composer,
 body[data-agy-theme] .surface-composer-raised,
+body[data-agy-theme] .surface-composer-card,
 body[data-agy-theme].dark .surface-composer,
-body[data-agy-theme].dark .surface-composer-raised {
+body[data-agy-theme].dark .surface-composer-raised,
+body[data-agy-theme].dark .surface-composer-card {
     background: rgba(${composerFill}, ${fillA}) !important;
     background-color: rgba(${composerFill}, ${fillA}) !important;
     border-color: rgba(${composerRing}, ${ringA}) !important;
@@ -553,6 +512,11 @@ body[data-agy-theme].dark .surface-composer-raised {
 [data-slot="dropdown-menu-content"],
 [data-slot="select-content"],
 [data-slot="context-menu-content"],
+[data-testid="app-logo-menu"],
+[data-testid="app-logo-menu-file-submenu"],
+[data-testid="app-logo-menu-zoom-submenu"],
+.agy-overlay,
+.agy-toast,
 .surface-glass,
 body[data-agy-theme] .surface-glass,
 body[data-agy-theme] .agy-fastpick.surface-glass,
@@ -572,6 +536,7 @@ body[data-agy-theme] .quick-input-widget.surface-glass,
 [role="alertdialog"],
 [aria-modal="true"],
 [data-testid="bottom-sheet"],
+.agy-dialog,
 .settings-modal-container,
 [cmdk-root],
 .command-palette {
@@ -614,6 +579,11 @@ ${blurCss}
 [data-select-popup],
 [data-hover-card-popup],
 [data-slot$="-content"],
+[data-testid="app-logo-menu"],
+[data-testid="app-logo-menu-file-submenu"],
+[data-testid="app-logo-menu-zoom-submenu"],
+.agy-overlay,
+.agy-toast,
 .surface-glass,
 .agy-fastpick.surface-glass,
 .absolute.bg-sidebar,
@@ -630,6 +600,7 @@ ${blurCss}
 [role="dialog"]:not(#gl-ctx-flyout),
 [aria-modal="true"],
 [data-testid="bottom-sheet"],
+.agy-dialog,
 .settings-modal-container,
 [cmdk-root],
 .command-palette {
@@ -686,7 +657,7 @@ ${blurCss}
                 if (typeof win.setBackgroundColor === 'function') {
                     try { win.setBackgroundColor(revertAll ? solidBg : '#00000000'); } catch (_) {}
                 }
-                if (typeof win.setTitleBarOverlay === 'function') {
+                if (win.__gravitylessHasTitleBarOverlay !== false && typeof win.setTitleBarOverlay === 'function') {
                     try {
                         win.setTitleBarOverlay({
                             color: revertAll ? solidBg : '#00000000',

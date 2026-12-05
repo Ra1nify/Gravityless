@@ -90,7 +90,7 @@
                        Click="OnOpenFolderClicked" Icon="{ui:SymbolIcon Symbol=FolderOpen24}"/>
             <ui:Button AutomationProperties.AutomationId="ToolDetailDeleteBtn" x:Name="BtnDelete" Visibility="Collapsed" Appearance="Secondary" Foreground="{DynamicResource StatusCriticalBrush}" Margin="0,0,8,0"
                        Click="OnDeleteClicked" Icon="{ui:SymbolIcon Symbol=Delete24}"/>
-            <ui:Button AutomationProperties.AutomationId="ToolDetailCloseBtn" x:Name="BtnClose" Appearance="Primary" MinWidth="88" Click="OnCloseClicked"/>
+            <ui:Button AutomationProperties.AutomationId="ToolDetailCloseBtn" x:Name="BtnClose" Appearance="Primary" MinWidth="88" IsCancel="True" Click="OnCloseClicked"/>
         </StackPanel>
     </Grid>
 </ui:FluentWindow>

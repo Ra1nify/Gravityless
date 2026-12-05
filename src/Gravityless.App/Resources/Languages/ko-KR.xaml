@@ -168,6 +168,7 @@
     <sys:String x:Key="AccountDetails_HardwareCapFormat">모델 한도 {0}</sys:String>
     <sys:String x:Key="AccountDetails_CheckpointerCapFormat">체크포인터 {0}</sys:String>
     <sys:String x:Key="AccountDetails_OutputCapFormat">출력 {0}</sys:String>
+    <sys:String x:Key="AccountDetails_ThinkingDiffPrefix">사고 단계 차이</sys:String>
     <sys:String x:Key="AccountDetails_ModelDisabledBadge">잠김</sys:String>
 
     <!-- Appearance View -->

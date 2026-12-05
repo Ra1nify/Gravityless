@@ -168,6 +168,7 @@
     <sys:String x:Key="AccountDetails_HardwareCapFormat">モデル上限 {0}</sys:String>
     <sys:String x:Key="AccountDetails_CheckpointerCapFormat">Checkpointer {0}</sys:String>
     <sys:String x:Key="AccountDetails_OutputCapFormat">出力 {0}</sys:String>
+    <sys:String x:Key="AccountDetails_ThinkingDiffPrefix">思考レベルの差分</sys:String>
     <sys:String x:Key="AccountDetails_ModelDisabledBadge">ロック済み</sys:String>
 
     <!-- Appearance View -->

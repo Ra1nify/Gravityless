@@ -1,4 +1,6 @@
+using System.Text.RegularExpressions;
 using System.Windows;
+using System.Windows.Input;
 using System.Windows.Media;
 using Gravityless.App.Services;
 using Gravityless.Core.Models;
@@ -179,6 +181,166 @@ public partial class AccountDetailsDialog
         }
     }
 
+    private static readonly Regex ThinkingDisplayNameRegex = new(
+        @"^(?<base>.+?)\s*\((?<effort>Minimal|Low|Medium|High|XHigh|Max|Thinking)\)\s*$",
+        RegexOptions.IgnoreCase | RegexOptions.Compiled);
+
+    private static readonly Regex ThinkingModelIdRegex = new(
+        @"^(?<base>.+?)-(?<effort>minimal|low|medium|high|xhigh|max|thinking)$",
+        RegexOptions.IgnoreCase | RegexOptions.Compiled);
+
+    private sealed record ParsedModelVariant(
+        ModelContextSpec Spec,
+        string BaseName,
+        string? EffortLabel,
+        int EffortRank);
+
+    private static ParsedModelVariant ParseModelVariant(ModelContextSpec spec)
+    {
+        var displayName = spec.DisplayName?.Trim() ?? spec.ModelId;
+        string baseName = displayName;
+        string? effort = null;
+
+        var mName = ThinkingDisplayNameRegex.Match(displayName);
+        if (mName.Success)
+        {
+            baseName = mName.Groups["base"].Value.Trim();
+            effort = NormalizeEffortLabel(mName.Groups["effort"].Value);
+        }
+        else if (!string.IsNullOrWhiteSpace(spec.ModelId))
+        {
+            var mId = ThinkingModelIdRegex.Match(spec.ModelId.Trim());
+            if (mId.Success)
+            {
+                effort = NormalizeEffortLabel(mId.Groups["effort"].Value);
+            }
+        }
+
+        return new ParsedModelVariant(spec, baseName, effort, GetEffortRank(effort));
+    }
+
+    private static string NormalizeEffortLabel(string raw) => raw.Trim().ToLowerInvariant() switch
+    {
+        "minimal" => "Minimal",
+        "low" => "Low",
+        "medium" => "Medium",
+        "high" => "High",
+        "xhigh" => "XHigh",
+        "max" => "Max",
+        "thinking" => "Thinking",
+        _ => raw.Trim()
+    };
+
+    private static int GetEffortRank(string? effort) => effort?.ToLowerInvariant() switch
+    {
+        "minimal" => 1,
+        "low" => 2,
+        "medium" => 3,
+        "high" => 4,
+        "xhigh" => 5,
+        "max" => 6,
+        "thinking" => 7,
+        _ => 0
+    };
+
+    private static string FormatCapRange(IEnumerable<long> values, string format)
+    {
+        var positive = values.Where(v => v > 0).Distinct().OrderBy(v => v).ToList();
+        if (positive.Count == 0) return string.Empty;
+        var capText = positive.Count == 1
+            ? ModelContextSpec.FormatK(positive[0])
+            : $"{ModelContextSpec.FormatK(positive[0])}–{ModelContextSpec.FormatK(positive[^1])}";
+        return string.Format(format, capText);
+    }
+
+    private static string BuildCompactModelIdSummary(IReadOnlyList<ParsedModelVariant> variants)
+    {
+        if (variants.Count == 1) return variants[0].Spec.ModelId;
+
+        var ids = variants.Select(v => v.Spec.ModelId).Where(id => !string.IsNullOrWhiteSpace(id)).ToList();
+        if (ids.Count == 0) return string.Empty;
+
+        var prefix = ids[0];
+        for (int i = 1; i < ids.Count; i++)
+        {
+            int len = 0;
+            int max = Math.Min(prefix.Length, ids[i].Length);
+            while (len < max && char.ToLowerInvariant(prefix[len]) == char.ToLowerInvariant(ids[i][len]))
+            {
+                len++;
+            }
+            prefix = prefix[..len];
+        }
+
+        var trimmedPrefix = prefix.TrimEnd('-', '_', '.');
+        var suffixes = ids
+            .Select(id => id.Length > prefix.Length ? id[prefix.Length..].TrimStart('-', '_', '.') : string.Empty)
+            .Where(s => !string.IsNullOrWhiteSpace(s))
+            .Distinct(StringComparer.OrdinalIgnoreCase)
+            .ToList();
+
+        if (!string.IsNullOrWhiteSpace(trimmedPrefix) && suffixes.Count == ids.Count)
+        {
+            return $"{trimmedPrefix}-{{{string.Join("|", suffixes)}}}";
+        }
+
+        return ids[0];
+    }
+
+    private static string BuildVariantTooltip(ModelContextSpec spec)
+    {
+        var lines = new List<string> { $"{spec.DisplayName} ({spec.ModelId})" };
+        if (spec.MaxTokens > 0) lines.Add($"MaxTokens: {ModelContextSpec.FormatK(spec.MaxTokens)}");
+        if (spec.CheckpointerMaxTokens > 0) lines.Add($"Checkpointer: {ModelContextSpec.FormatK(spec.CheckpointerMaxTokens)}");
+        if (spec.CheckpointerThreshold > 0)
+        {
+            var overhead = spec.CheckpointerOverheadRatio.HasValue
+                ? $" / {spec.CheckpointerOverheadRatio.Value * 100:0}%"
+                : string.Empty;
+            lines.Add($"Threshold: {ModelContextSpec.FormatK(spec.CheckpointerThreshold)}{overhead}");
+        }
+        if (spec.MaxOutputTokens > 0) lines.Add($"MaxOutput: {ModelContextSpec.FormatK(spec.MaxOutputTokens)}");
+        if (spec.MinThinkingBudget.HasValue) lines.Add($"MinThinkingBudget: {spec.MinThinkingBudget.Value}");
+        if (!string.IsNullOrWhiteSpace(spec.TagDescription)) lines.Add(spec.TagDescription);
+        return string.Join("\n", lines);
+    }
+
+    private static string? BuildEffortDiffSummary(IReadOnlyList<ParsedModelVariant> variants)
+    {
+        if (variants.Count <= 1) return null;
+
+        bool diffMaxTokens = variants.Select(v => v.Spec.MaxTokens).Distinct().Count() > 1;
+        bool diffCheckpointer = variants.Select(v => v.Spec.CheckpointerMaxTokens).Distinct().Count() > 1;
+        bool diffThreshold = variants.Select(v => v.Spec.CheckpointerThreshold).Distinct().Count() > 1;
+        bool diffOutput = variants.Select(v => v.Spec.MaxOutputTokens).Distinct().Count() > 1;
+        bool diffThink = variants.Select(v => v.Spec.MinThinkingBudget).Distinct().Count() > 1;
+
+        if (!diffMaxTokens && !diffCheckpointer && !diffThreshold && !diffOutput && !diffThink)
+        {
+            return null;
+        }
+
+        var parts = new List<string>();
+        foreach (var v in variants)
+        {
+            var label = v.EffortLabel ?? v.Spec.ModelId;
+            var metrics = new List<string>();
+            if (diffThink && v.Spec.MinThinkingBudget.HasValue) metrics.Add($"Think≥{v.Spec.MinThinkingBudget.Value}");
+            if (diffMaxTokens && v.Spec.MaxTokens > 0) metrics.Add($"Max {ModelContextSpec.FormatK(v.Spec.MaxTokens)}");
+            if (diffCheckpointer && v.Spec.CheckpointerMaxTokens > 0) metrics.Add($"CP {ModelContextSpec.FormatK(v.Spec.CheckpointerMaxTokens)}");
+            if (diffThreshold && v.Spec.CheckpointerThreshold > 0) metrics.Add($"Thr {ModelContextSpec.FormatK(v.Spec.CheckpointerThreshold)}");
+            if (diffOutput && v.Spec.MaxOutputTokens > 0) metrics.Add($"Out {ModelContextSpec.FormatK(v.Spec.MaxOutputTokens)}");
+            if (metrics.Count > 0)
+            {
+                parts.Add($"{label}: {string.Join(" / ", metrics)}");
+            }
+        }
+
+        return parts.Count > 0
+            ? $"{LocalizationService.GetString("AccountDetails_ThinkingDiffPrefix", "思考档位差异")}: {string.Join("  ·  ", parts)}"
+            : null;
+    }
+
     private void RenderModelSpecs()
     {
         if (ModelSpecsPanel == null) return;
@@ -197,47 +359,73 @@ public partial class AccountDetailsDialog
             return;
         }
 
-        for (int i = 0; i < specs.Count; i++)
+        // Group thinking-effort variants (Low/Medium/High/XHigh/Thinking) under their base model.
+        var grouped = new List<(string BaseName, bool Disabled, List<ParsedModelVariant> Variants)>();
+        var groupIndex = new Dictionary<(string Key, bool Disabled), int>();
+
+        foreach (var spec in specs)
         {
-            var spec = specs[i];
+            var parsed = ParseModelVariant(spec);
+            var key = (parsed.BaseName.ToLowerInvariant(), spec.Disabled);
+            if (!groupIndex.TryGetValue(key, out var idx))
+            {
+                idx = grouped.Count;
+                groupIndex[key] = idx;
+                grouped.Add((parsed.BaseName, spec.Disabled, new List<ParsedModelVariant>()));
+            }
+            grouped[idx].Variants.Add(parsed);
+        }
+
+        for (int i = 0; i < grouped.Count; i++)
+        {
+            var (baseName, isDisabled, rawVariants) = grouped[i];
+            var variants = rawVariants
+                .OrderBy(v => v.EffortRank)
+                .ThenBy(v => v.Spec.DisplayName, StringComparer.OrdinalIgnoreCase)
+                .ToList();
+            var primary = variants[0].Spec;
+
             if (i > 0)
             {
                 ModelSpecsPanel.Children.Add(new WpfControls.Separator
                 {
-                    Margin = new Thickness(0, 6, 0, 6),
+                    Margin = new Thickness(0, 7, 0, 7),
                     Opacity = 0.12
                 });
             }
 
             var row = new WpfControls.Grid
             {
-                Opacity = spec.Disabled ? 0.58 : 1.0,
-                ToolTip = string.IsNullOrWhiteSpace(spec.TagDescription) ? null : spec.TagDescription
+                Opacity = isDisabled ? 0.58 : 1.0,
+                ToolTip = variants.Count == 1
+                    ? BuildVariantTooltip(primary)
+                    : (string.IsNullOrWhiteSpace(primary.TagDescription) ? null : primary.TagDescription)
             };
             row.ColumnDefinitions.Add(new WpfControls.ColumnDefinition { Width = new GridLength(1, GridUnitType.Star) });
             row.ColumnDefinitions.Add(new WpfControls.ColumnDefinition { Width = GridLength.Auto });
 
             var left = new WpfControls.StackPanel { VerticalAlignment = VerticalAlignment.Center };
-            var nameRow = new WpfControls.StackPanel { Orientation = WpfControls.Orientation.Horizontal };
+            var nameRow = new WpfControls.WrapPanel { Orientation = WpfControls.Orientation.Horizontal };
             nameRow.Children.Add(new WpfControls.TextBlock
             {
-                Text = spec.DisplayName,
+                Text = baseName,
                 FontSize = 12,
                 FontWeight = FontWeights.SemiBold,
                 VerticalAlignment = VerticalAlignment.Center
             });
 
-            var badgeLabel = spec.Disabled
-                ? (string.IsNullOrWhiteSpace(spec.TagTitle)
+            var tagTitle = variants.Select(v => v.Spec.TagTitle).FirstOrDefault(t => !string.IsNullOrWhiteSpace(t));
+            var badgeLabel = isDisabled
+                ? (string.IsNullOrWhiteSpace(tagTitle)
                     ? LocalizationService.GetString("AccountDetails_ModelDisabledBadge", "未解锁")
-                    : $"{spec.TagTitle} · {LocalizationService.GetString("AccountDetails_ModelDisabledBadge", "未解锁")}")
-                : spec.TagTitle;
+                    : $"{tagTitle} · {LocalizationService.GetString("AccountDetails_ModelDisabledBadge", "未解锁")}")
+                : tagTitle;
 
             if (!string.IsNullOrWhiteSpace(badgeLabel))
             {
-                var badgeForeground = spec.Disabled
+                var badgeForeground = isDisabled
                     ? ResolveBrush("TextFillColorSecondaryBrush", Colors.Silver)
-                    : string.Equals(spec.TagTitle, "New", StringComparison.OrdinalIgnoreCase)
+                    : string.Equals(tagTitle, "New", StringComparison.OrdinalIgnoreCase)
                         ? ResolveBrush("StatusSuccessBrush", Colors.LightGreen)
                         : ResolveBrush("StatusCautionBrush", Colors.Orange);
 
@@ -257,20 +445,55 @@ public partial class AccountDetailsDialog
                     }
                 });
             }
+
+            // Render ordered thinking-effort chips inline (hover for exact per-tier specs).
+            var effortVariants = variants.Where(v => !string.IsNullOrWhiteSpace(v.EffortLabel)).ToList();
+            foreach (var ev in effortVariants)
+            {
+                nameRow.Children.Add(new WpfControls.Border
+                {
+                    CornerRadius = new CornerRadius(4),
+                    Padding = new Thickness(5, 1, 5, 1),
+                    Margin = new Thickness(5, 0, 0, 0),
+                    VerticalAlignment = VerticalAlignment.Center,
+                    Background = ResolveBrush("SubtleFillColorSecondaryBrush", Colors.DimGray),
+                    BorderBrush = ResolveBrush("ControlStrokeColorDefaultBrush", Colors.Gray),
+                    BorderThickness = new Thickness(1),
+                    ToolTip = BuildVariantTooltip(ev.Spec),
+                    Child = new WpfControls.TextBlock
+                    {
+                        Text = ev.EffortLabel,
+                        FontSize = 9.5,
+                        FontWeight = FontWeights.Medium,
+                        Opacity = 0.88
+                    }
+                });
+            }
+
             left.Children.Add(nameRow);
 
-            var subParts = new List<string> { spec.ModelId };
-            if (spec.CheckpointerThreshold > 0)
+            var subParts = new List<string>();
+            var idSummary = BuildCompactModelIdSummary(variants);
+            if (!string.IsNullOrWhiteSpace(idSummary))
             {
-                var overhead = spec.CheckpointerOverheadRatio.HasValue
-                    ? $" / {spec.CheckpointerOverheadRatio.Value * 100:0}%"
+                subParts.Add(idSummary);
+            }
+
+            var thresholds = variants.Select(v => v.Spec.CheckpointerThreshold).Where(t => t > 0).Distinct().ToList();
+            if (thresholds.Count == 1)
+            {
+                var overhead = primary.CheckpointerOverheadRatio.HasValue
+                    ? $" / {primary.CheckpointerOverheadRatio.Value * 100:0}%"
                     : string.Empty;
-                subParts.Add($"Threshold {ModelContextSpec.FormatK(spec.CheckpointerThreshold)}{overhead}");
+                subParts.Add($"Threshold {ModelContextSpec.FormatK(thresholds[0])}{overhead}");
             }
-            if (spec.MinThinkingBudget.HasValue)
+
+            var minBudgets = variants.Select(v => v.Spec.MinThinkingBudget).Distinct().ToList();
+            if (minBudgets.Count == 1 && minBudgets[0].HasValue)
             {
-                subParts.Add($"Think≥{spec.MinThinkingBudget.Value}");
+                subParts.Add($"Think≥{minBudgets[0].Value}");
             }
+
             left.Children.Add(new WpfControls.TextBlock
             {
                 Text = string.Join(" · ", subParts),
@@ -279,28 +502,40 @@ public partial class AccountDetailsDialog
                 Margin = new Thickness(0, 2, 0, 0),
                 TextTrimming = TextTrimming.CharacterEllipsis
             });
+
+            var diffSummary = BuildEffortDiffSummary(variants);
+            if (!string.IsNullOrWhiteSpace(diffSummary))
+            {
+                left.Children.Add(new WpfControls.TextBlock
+                {
+                    Text = diffSummary,
+                    FontSize = 10.5,
+                    Foreground = ResolveBrush("BrandAccentTextBrush", Colors.DeepSkyBlue),
+                    Opacity = 0.85,
+                    Margin = new Thickness(0, 2, 0, 0),
+                    TextWrapping = TextWrapping.Wrap
+                });
+            }
+
             WpfControls.Grid.SetColumn(left, 0);
             row.Children.Add(left);
 
             var rightParts = new List<string>();
-            if (spec.MaxTokens > 0)
-            {
-                rightParts.Add(string.Format(
-                    LocalizationService.GetString("AccountDetails_HardwareCapFormat", "硬件上限 {0}"),
-                    ModelContextSpec.FormatK(spec.MaxTokens)));
-            }
-            if (spec.CheckpointerMaxTokens > 0)
-            {
-                rightParts.Add(string.Format(
-                    LocalizationService.GetString("AccountDetails_CheckpointerCapFormat", "Checkpointer {0}"),
-                    ModelContextSpec.FormatK(spec.CheckpointerMaxTokens)));
-            }
-            if (spec.MaxOutputTokens > 0)
-            {
-                rightParts.Add(string.Format(
-                    LocalizationService.GetString("AccountDetails_OutputCapFormat", "输出 {0}"),
-                    ModelContextSpec.FormatK(spec.MaxOutputTokens)));
-            }
+            var maxCap = FormatCapRange(
+                variants.Select(v => v.Spec.MaxTokens),
+                LocalizationService.GetString("AccountDetails_HardwareCapFormat", "硬件上限 {0}"));
+            if (!string.IsNullOrEmpty(maxCap)) rightParts.Add(maxCap);
+
+            var cpCap = FormatCapRange(
+                variants.Select(v => v.Spec.CheckpointerMaxTokens),
+                LocalizationService.GetString("AccountDetails_CheckpointerCapFormat", "Checkpointer {0}"));
+            if (!string.IsNullOrEmpty(cpCap)) rightParts.Add(cpCap);
+
+            var outCap = FormatCapRange(
+                variants.Select(v => v.Spec.MaxOutputTokens),
+                LocalizationService.GetString("AccountDetails_OutputCapFormat", "输出 {0}"));
+            if (!string.IsNullOrEmpty(outCap)) rightParts.Add(outCap);
+
             var rightText = new WpfControls.TextBlock
             {
                 Text = string.Join("  ·  ", rightParts),
@@ -308,7 +543,7 @@ public partial class AccountDetailsDialog
                 FontWeight = FontWeights.Medium,
                 Opacity = 0.85,
                 VerticalAlignment = VerticalAlignment.Center,
-                Margin = new Thickness(10, 0, 0, 0)
+                Margin = new Thickness(12, 0, 0, 0)
             };
             WpfControls.Grid.SetColumn(rightText, 1);
             row.Children.Add(rightText);
@@ -563,6 +798,15 @@ public partial class AccountDetailsDialog
             (int)remaining.TotalHours, remaining.Minutes);
     }
 
+    private void OnDisplayNameKeyDown(object sender, KeyEventArgs e)
+    {
+        if (e.Key == Key.Enter)
+        {
+            OnSaveDisplayNameClicked(sender, e);
+            e.Handled = true;
+        }
+    }
+
     private void OnSaveDisplayNameClicked(object sender, RoutedEventArgs e)
     {
         var newName = DisplayNameBox.Text.Trim();
@@ -570,11 +814,26 @@ public partial class AccountDetailsDialog
         {
             _account.DisplayName = newName;
             _accountPool.UpdateAccountDisplayName(_account.Id, newName);
-            ModernDialog.ShowSuccess(
-                LocalizationService.GetString("AccountDetails_NameSavedTitle", "已保存"),
+            SetRefreshStatus(
                 LocalizationService.GetString("AccountDetails_NameSaved", "账号名称已更新。"),
-                this);
+                InfoBarSeverity.Success,
+                closable: true);
         }
+    }
+
+    private async void FlashCopyFeedback(object sender)
+    {
+        if (sender is not WpfControls.Button btn || btn.Content is not SymbolIcon icon) return;
+        var origSymbol = icon.Symbol;
+        var origBrush = icon.Foreground;
+        var origOpacity = icon.Opacity;
+        icon.Symbol = SymbolRegular.Checkmark24;
+        icon.Foreground = ResolveBrush("StatusSuccessBrush", Colors.LightGreen);
+        icon.Opacity = 1.0;
+        await Task.Delay(1400);
+        icon.Symbol = origSymbol;
+        icon.Foreground = origBrush;
+        icon.Opacity = origOpacity;
     }
 
     private void OnCopyInstallationIdClicked(object sender, RoutedEventArgs e)
@@ -582,10 +841,7 @@ public partial class AccountDetailsDialog
         try
         {
             Clipboard.SetText(_account.InstallationId);
-            ModernDialog.ShowSuccess(
-                LocalizationService.GetString("Common_CopiedTitle", "已复制"),
-                LocalizationService.GetString("AccountDetails_CopiedFingerprint", "设备指纹已复制。"),
-                this);
+            FlashCopyFeedback(sender);
         }
         catch { }
     }
@@ -596,10 +852,7 @@ public partial class AccountDetailsDialog
         try
         {
             Clipboard.SetText(_account.BoundInstanceId);
-            ModernDialog.ShowSuccess(
-                LocalizationService.GetString("Common_CopiedTitle", "已复制"),
-                LocalizationService.GetString("AccountDetails_CopiedInstanceId", "实例 ID 已复制。"),
-                this);
+            FlashCopyFeedback(sender);
         }
         catch { }
     }

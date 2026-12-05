@@ -11,25 +11,10 @@ public class InstanceProfile
     // Project IDs mounted into this instance
     public List<string> BoundProjectIds { get; set; } = [];
 
-    // Legacy single-project accessor; stored in BoundProjectIds
-    [System.Text.Json.Serialization.JsonIgnore]
-    public string? BoundProjectId
-    {
-        get => BoundProjectIds.FirstOrDefault();
-        set
-        {
-            BoundProjectIds.Clear();
-            if (!string.IsNullOrEmpty(value)) BoundProjectIds.Add(value);
-        }
-    }
-
-    public EngineType PreferredEngine { get; set; } = EngineType.Stock;
-
     // Share flags; false isolates that data tier inside the sandbox
     public bool ShareSkills { get; set; } = true;
     public bool SharePlugins { get; set; } = true;
     public bool ShareMcp { get; set; } = true;
-    public bool ShareBrain { get; set; } = false;
 
     public bool UseCustomProxy { get; set; } = false;
     public ProxyConfig CustomProxy { get; set; } = new();

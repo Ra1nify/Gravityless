@@ -127,7 +127,7 @@
   "Ask a quick question without interrupting the main conversation.": "Poser une question rapide sans interrompre la conversation principale.",
   "Ask a side question without interrupting the main conversation": "Poser une question annexe sans interrompre la conversation principale",
   "Ask about your code or any topic, get clear answers.": "Posez des questions sur votre code ou tout autre sujet et obtenez des réponses claires.",
-  "Ask anything, @ to mention": "Demandez n'importe quoi, @ pour mentionner",
+  "Ask anything, @ to mention": "Posez n'importe quelle question, @ pour mentionner",
   "Ask anything, @ to mention, / for actions": "Demandez n'importe quoi, @ pour mentionner, / pour les actions",
   "Ask before sensitive operations.": "Demander avant les opérations sensibles.",
   "Ask the agent to diagnose and fix this server": "Demander à l'agent de diagnostiquer et réparer ce serveur",
@@ -1527,7 +1527,7 @@
   "Untracked (Unstaged)": "Non suivi (non indexé)",
   "Update Available": "Mise à jour disponible",
   "Upgrade": "Mettre à niveau",
-  "Upgrade for access": "Mettre à niveau pour y accéder",
+  "Upgrade for access": "Mettre à niveau pour accéder",
   "Upload Files": "Importer des fichiers",
   "Uploaded project files and in-chat attachments are stored on Google servers and mounted into your cloud sandbox so your agent can read and work with them.": "Les fichiers de projet importés et les pièces jointes du chat sont stockés sur les serveurs de Google et montés dans votre bac à sable cloud afin que votre agent puisse les lire et travailler dessus.",
   "Uploaded to Google Drive": "Importé sur Google Drive",
@@ -1646,5 +1646,12 @@
   "when working": "pendant le travail",
   "within it.": "à l'intérieur.",
   "• Aggregate cost across all subagents": "• Coût agrégé de tous les sous-agents",
-  "• Includes nested subagent costs": "• Inclut les coûts des sous-agents imbriqués"
+  "• Includes nested subagent costs": "• Inclut les coûts des sous-agents imbriqués",
+  "Application Menu": "Menu de l'application",
+  "Message subagent, @ to mention": "Envoyer un message au sous-agent, @ pour mentionner",
+  "Message subagent, @ to mention, / for actions": "Envoyer un message au sous-agent, @ pour mentionner, / pour les actions",
+  "Start paid Pro for Argon & Neon": "Passer à Pro payant pour Argon & Neon",
+  "Upgrade to AI Ultra": "Passer à AI Ultra",
+  "Higher limits on AI Ultra": "Limites plus élevées avec AI Ultra",
+  "Review in Hub": "Examiner dans Hub"
 }

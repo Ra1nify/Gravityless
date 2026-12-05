@@ -156,20 +156,6 @@ public class InstanceService
         SaveInstances();
     }
 
-    public InstanceProfile CreateInstance(string name, string? accountId = null, List<string>? projectIds = null)
-    {
-        var inst = new InstanceProfile
-        {
-            Name = name,
-            BoundAccountId = accountId,
-            BoundProjectIds = projectIds ?? [],
-            PreferredEngine = EngineType.Managed
-        };
-        _instances.Add(inst);
-        SaveInstances();
-        return inst;
-    }
-
     public void DeleteInstance(string instanceId)
     {
         var inst = _instances.FirstOrDefault(i => i.Id == instanceId);
@@ -477,7 +463,7 @@ public class InstanceService
             }
         }
         AccountPoolService.InjectAccountToGeminiDir(instGemini, account);
-        InjectAppStorageUser(instUserData, account.Email);
+        InjectAppStorageUser(instUserData, account);
 
         // Write the proxy config.
         var proxy = inst.UseCustomProxy ? inst.CustomProxy : globalProxy;
@@ -509,6 +495,7 @@ public class InstanceService
 
         psi.EnvironmentVariables["GRAVITYLESS_DAEMON_PORT"] = _daemon.Port.ToString();
         psi.EnvironmentVariables["GRAVITYLESS_INSTANCE_ID"] = inst.Id;
+        psi.EnvironmentVariables["GRAVITYLESS_GEMINI_DIR"] = instGemini;
         psi.EnvironmentVariables["GRAVITYLESS_MICA_MATERIAL"] = _daemon.MicaMaterial;
         psi.EnvironmentVariables["GRAVITYLESS_MICA_OPACITY"] = _daemon.MicaOpacity.ToString("F2", System.Globalization.CultureInfo.InvariantCulture);
         psi.EnvironmentVariables["GRAVITYLESS_LOCALE"] = _daemon.Language;
@@ -526,32 +513,12 @@ public class InstanceService
         psi.EnvironmentVariables["GRAVITYLESS_SHARED_PLUGINS"] = Path.Combine(_sharedDir, "plugins");
         psi.EnvironmentVariables["GRAVITYLESS_SHARED_MCP_JSON"] = Path.Combine(_sharedDir, "mcp", "mcp_config.json");
 
-        // Prefer resources/app: swap a free app.asar to app.asar.stock so the Mica patch is used.
+        // Ensure runtime bootstrap patches are current (unpacked resources/app matches exe version).
         try
         {
-            var resDir = Path.Combine(Path.GetDirectoryName(managedExe)!, "resources");
-            var asar = Path.Combine(resDir, "app.asar");
-            var asarStock = Path.Combine(resDir, "app.asar.stock");
-            var appDist = Path.Combine(resDir, "app", "dist");
-
-            // Re-inject when not unpacked, or when the injected stamp is stale and a .stock exists.
-            var stockJs = Path.Combine(appDist, "utils.js.stock");
-            var needsMicaPatch = !Directory.Exists(appDist)
-                || !PatchService.IsPatchCurrent(managedExe);
-
-            if (needsMicaPatch && (File.Exists(asar) || File.Exists(asarStock) || Directory.Exists(appDist)))
+            if (!PatchService.IsPatchCurrent(managedExe))
             {
                 PatchService.ApplyPatch(managedExe, _daemon.MicaMaterial, _daemon.MicaOpacity, out _);
-            }
-
-            // Swap app.asar to app.asar.stock so Electron loads resources/app.
-            if (File.Exists(asar) && Directory.Exists(appDist))
-            {
-                if (File.Exists(asarStock))
-                {
-                    File.Delete(asarStock);
-                }
-                File.Move(asar, asarStock);
             }
         }
         catch { }
@@ -779,19 +746,22 @@ public class InstanceService
         InstanceStateChanged?.Invoke(inst);
     }
 
-    private static void InjectAppStorageUser(string userDataDir, string email)
+    private static void InjectAppStorageUser(string userDataDir, AccountProfile account)
     {
         try
         {
             var storagePath = Path.Combine(userDataDir, "app_storage.json");
-            var root = File.Exists(storagePath) 
+            var root = File.Exists(storagePath)
                 ? (JsonNode.Parse(File.ReadAllText(storagePath)) as JsonObject ?? new JsonObject())
                 : new JsonObject();
 
-            root["agy.onboarding.lastLoginUsername"] = email;
-            root["agy.onboarding.lastLoginIsGcpTos"] = "false";
-            root["jetski.onboarding.lastLoginUsername"] = email;
-            root["jetski.onboarding.lastLoginIsGcpTos"] = "false";
+            var gcpTos = account.UsesGcpTos ? "true" : "false";
+            root["agy.onboarding.lastLoginUsername"] = account.Email;
+            root["agy.onboarding.lastLoginIsGcpTos"] = gcpTos;
+            root["agy.onboarding.welcomeModalSeen"] = "true";
+            root["jetski.onboarding.lastLoginUsername"] = account.Email;
+            root["jetski.onboarding.lastLoginIsGcpTos"] = gcpTos;
+            root["jetski.onboarding.cloudResourceDisclosureSeen"] = "true";
             root["ide-install-wizard-shown"] = "true";
 
             File.WriteAllText(storagePath, root.ToJsonString(new JsonSerializerOptions { WriteIndented = true }));
@@ -2291,26 +2261,5 @@ public class InstanceService
         }
 
         return anyCopied;
-    }
-
-    private static void CopyDirectory(string sourceDir, string destinationDir)
-    {
-        var dir = new DirectoryInfo(sourceDir);
-        if (!dir.Exists || (dir.Attributes & FileAttributes.ReparsePoint) != 0) return;
-
-        Directory.CreateDirectory(destinationDir);
-
-        foreach (var file in dir.GetFiles())
-        {
-            var targetFilePath = Path.Combine(destinationDir, file.Name);
-            file.CopyTo(targetFilePath, true);
-        }
-
-        foreach (var subDir in dir.GetDirectories())
-        {
-            if ((subDir.Attributes & FileAttributes.ReparsePoint) != 0) continue;
-            var newDestinationDir = Path.Combine(destinationDir, subDir.Name);
-            CopyDirectory(subDir.FullName, newDestinationDir);
-        }
     }
 }

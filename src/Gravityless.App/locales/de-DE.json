@@ -1527,7 +1527,7 @@
   "Untracked (Unstaged)": "Unversioniert (Nicht vorgemerkt)",
   "Update Available": "Update verfügbar",
   "Upgrade": "Upgrade",
-  "Upgrade for access": "Upgrade für Zugriff",
+  "Upgrade for access": "Für Zugriff upgraden",
   "Upload Files": "Dateien hochladen",
   "Uploaded project files and in-chat attachments are stored on Google servers and mounted into your cloud sandbox so your agent can read and work with them.": "Hochgeladene Projektdateien und Chat-Anhänge werden auf Google-Servern gespeichert und in Ihre Cloud-Sandbox eingehängt, damit Ihr Agent sie lesen und bearbeiten kann.",
   "Uploaded to Google Drive": "Zu Google Drive hochgeladen",
@@ -1646,5 +1646,12 @@
   "when working": "bei der Arbeit",
   "within it.": "darin.",
   "• Aggregate cost across all subagents": "• Gesamtkosten über alle Subagenten",
-  "• Includes nested subagent costs": "• Enthält Kosten verschachtelter Subagenten"
+  "• Includes nested subagent costs": "• Enthält Kosten verschachtelter Subagenten",
+  "Application Menu": "Anwendungsmenü",
+  "Message subagent, @ to mention": "Nachricht an Subagenten, @ zum Erwähnen",
+  "Message subagent, @ to mention, / for actions": "Nachricht an Subagenten, @ zum Erwähnen, / für Aktionen",
+  "Start paid Pro for Argon & Neon": "Kostenpflichtiges Pro für Argon & Neon starten",
+  "Upgrade to AI Ultra": "Auf AI Ultra upgraden",
+  "Higher limits on AI Ultra": "Höhere Limits mit AI Ultra",
+  "Review in Hub": "In Hub prüfen"
 }

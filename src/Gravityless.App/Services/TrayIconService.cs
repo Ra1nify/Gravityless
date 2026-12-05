@@ -22,8 +22,6 @@ public class TrayIconService : IDisposable
     private const int NIF_MESSAGE = 0x00000001;
     private const int NIF_ICON = 0x00000002;
     private const int NIF_TIP = 0x00000004;
-    private const int NIF_INFO = 0x00000010;
-    private const int NIIF_INFO = 0x00000001;
 
     private const int WM_LBUTTONUP = 0x0202;
     private const int WM_LBUTTONDBLCLK = 0x0203;
@@ -152,22 +150,6 @@ public class TrayIconService : IDisposable
             uID = 1001,
             uFlags = NIF_TIP,
             szTip = text
-        };
-        Shell_NotifyIcon(NIM_MODIFY, ref nid);
-    }
-
-    public void ShowBalloonNotification(string title, string text)
-    {
-        if (_hwnd == IntPtr.Zero || _isDisposed) return;
-        var nid = new NOTIFYICONDATA
-        {
-            cbSize = Marshal.SizeOf<NOTIFYICONDATA>(),
-            hWnd = _hwnd,
-            uID = 1001,
-            uFlags = NIF_INFO,
-            szInfoTitle = title,
-            szInfo = text,
-            dwInfoFlags = NIIF_INFO
         };
         Shell_NotifyIcon(NIM_MODIFY, ref nid);
     }

@@ -180,7 +180,7 @@
 
         <Grid Grid.Row="2" Margin="24,0,24,16">
             <StackPanel Orientation="Horizontal" HorizontalAlignment="Right">
-                <ui:Button Content="{DynamicResource Common_Close}" Click="OnCloseClicked" Appearance="Secondary" Padding="16,6"/>
+                <ui:Button Content="{DynamicResource Common_Close}" Click="OnCloseClicked" IsCancel="True" Appearance="Secondary" Padding="16,6"/>
             </StackPanel>
         </Grid>
     </Grid>

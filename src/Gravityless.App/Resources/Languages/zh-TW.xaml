@@ -168,6 +168,7 @@
     <sys:String x:Key="AccountDetails_HardwareCapFormat">硬件上限 {0}</sys:String>
     <sys:String x:Key="AccountDetails_CheckpointerCapFormat">Checkpointer {0}</sys:String>
     <sys:String x:Key="AccountDetails_OutputCapFormat">輸出 {0}</sys:String>
+    <sys:String x:Key="AccountDetails_ThinkingDiffPrefix">思考檔位差異</sys:String>
     <sys:String x:Key="AccountDetails_ModelDisabledBadge">未解鎖</sys:String>
 
     <!-- Appearance View -->

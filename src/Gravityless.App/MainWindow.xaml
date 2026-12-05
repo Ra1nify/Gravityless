@@ -9,7 +9,8 @@
         WindowBackdropType="Mica"
         ExtendsContentIntoTitleBar="True"
         WindowCornerPreference="Round"
-        WindowStartupLocation="CenterScreen">
+        WindowStartupLocation="CenterScreen"
+        PreviewKeyDown="OnMainWindowPreviewKeyDown">
 
     <ui:FluentWindow.Resources>
         <!-- View models expose bool; visibility is converted here -->
@@ -297,7 +298,14 @@
                                             Margin="0,8,0,0"
                                             Visibility="Collapsed">
                                         <StackPanel>
-                                            <TextBlock x:Name="AppUpdateProgressLabel" Style="{StaticResource FluentCaptionStyle}" Opacity="0.85" Margin="0,0,0,6"/>
+                                            <Grid Margin="0,0,0,6">
+                                                <Grid.ColumnDefinitions>
+                                                    <ColumnDefinition Width="*"/>
+                                                    <ColumnDefinition Width="Auto"/>
+                                                </Grid.ColumnDefinitions>
+                                                <TextBlock Grid.Column="0" x:Name="AppUpdateProgressLabel" Style="{StaticResource FluentCaptionStyle}" Opacity="0.85" VerticalAlignment="Center" TextTrimming="CharacterEllipsis"/>
+                                                <ui:Button Grid.Column="1" x:Name="CancelAppUpdateButton" Content="{DynamicResource Common_Cancel}" Click="OnCancelAppUpdateClicked" Appearance="Secondary" Padding="10,2" FontSize="11" Margin="8,0,0,0"/>
+                                            </Grid>
                                             <ProgressBar x:Name="AppUpdateProgressBar" Height="4" Minimum="0" Maximum="100"/>
                                         </StackPanel>
                                     </Border>
@@ -400,7 +408,7 @@
                                         <ui:Button AutomationProperties.AutomationId="DownloadInstallButton" x:Name="DownloadInstallButton"
                                                    Content="{DynamicResource CloudUpdate_InstallBtn}"
                                                    Click="OnDownloadAndInstallClicked"
-                                                   Appearance="Primary" IsEnabled="False" Margin="0,0,8,0"
+                                                   Appearance="Primary" IsEnabled="True" Margin="0,0,8,0"
                                                    CornerRadius="{StaticResource FluentControlCornerRadius}"
                                                    Icon="{ui:SymbolIcon Symbol=ArrowDownload24}"/>
                                         <ui:Button AutomationProperties.AutomationId="CheckUpdateButton" x:Name="CheckUpdateButton"
@@ -431,7 +439,14 @@
                                             Visibility="Collapsed">
                                         <StackPanel>
                                             <ProgressBar x:Name="InstallProgressBar" Height="4"/>
-                                            <TextBlock x:Name="InstallProgressLabel" Style="{StaticResource FluentCaptionStyle}" Opacity="0.85" Margin="0,6,0,0"/>
+                                            <Grid Margin="0,6,0,0">
+                                                <Grid.ColumnDefinitions>
+                                                    <ColumnDefinition Width="*"/>
+                                                    <ColumnDefinition Width="Auto"/>
+                                                </Grid.ColumnDefinitions>
+                                                <TextBlock Grid.Column="0" x:Name="InstallProgressLabel" Style="{StaticResource FluentCaptionStyle}" Opacity="0.85" VerticalAlignment="Center" TextTrimming="CharacterEllipsis"/>
+                                                <ui:Button Grid.Column="1" x:Name="CancelCoreOpButton" Content="{DynamicResource Common_Cancel}" Click="OnCancelUpdateOpClicked" Appearance="Secondary" Padding="10,2" FontSize="11" Margin="8,0,0,0"/>
+                                            </Grid>
                                         </StackPanel>
                                     </Border>
                                 </StackPanel>
@@ -454,6 +469,7 @@
 
                     <ListView AutomationProperties.AutomationId="InstancesListView" Grid.Row="1" x:Name="InstancesListView"
                               Focusable="False"
+                              MouseDoubleClick="OnInstanceRowDoubleClicked"
                               Background="Transparent"
                               BorderThickness="0"
                               ItemContainerStyle="{StaticResource StretchRowItemStyle}"
@@ -534,7 +550,7 @@
                                             <ui:Button AutomationProperties.AutomationId="InstanceRowLaunch" Content="{DynamicResource Instances_Launch}"
                                                        Click="OnStartInstanceClicked"
                                                        Tag="{Binding Id}"
-                                                       Appearance="Secondary"
+                                                       Appearance="Primary"
                                                        Visibility="{Binding ShowStart, Converter={StaticResource BoolToVisibility}}"
                                                        Margin="0,0,6,0"
                                                        Padding="12,5"
@@ -594,6 +610,7 @@
                             <Grid.ColumnDefinitions>
                                 <ColumnDefinition Width="*"/>
                                 <ColumnDefinition Width="Auto"/>
+                                <ColumnDefinition Width="Auto"/>
                             </Grid.ColumnDefinitions>
                             <StackPanel Grid.Column="0" Orientation="Horizontal">
                                 <ui:Button AutomationProperties.AutomationId="ProjectsImportGeminiBtn" Content="{DynamicResource Projects_ImportGeminiBtn}" Click="OnImportFromGeminiClicked" Appearance="Primary" Margin="0,0,8,0" Icon="{ui:SymbolIcon Symbol=FolderArrowRight24}"/>
@@ -601,12 +618,23 @@
                                 <ui:Button AutomationProperties.AutomationId="ProjectsRepairBtn" Content="{DynamicResource Projects_RepairBtn}" Click="OnRepairProjectsClicked" Appearance="Secondary" Icon="{ui:SymbolIcon Symbol=Wrench24}"/>
                             </StackPanel>
                             <ctrl:PageStatusStrip Grid.Column="1" x:Name="ProjectsStatusStrip" Margin="12,0,0,0" VerticalAlignment="Center"/>
+                            <ui:TextBox Grid.Column="2"
+                                        AutomationProperties.AutomationId="ProjectsSearchBox"
+                                        x:Name="ProjectsSearchBox"
+                                        Width="220"
+                                        Margin="12,0,0,0"
+                                        PlaceholderText="{DynamicResource Instances_ConfigProjectSearchPlaceholder}"
+                                        Icon="{ui:SymbolIcon Symbol=Search24}"
+                                        ClearButtonEnabled="True"
+                                        TextChanged="OnProjectsSearchTextChanged"
+                                        VerticalAlignment="Center"/>
                         </Grid>
                         <TextBlock Text="{DynamicResource Projects_Desc}" Style="{StaticResource FluentCaptionStyle}"/>
                     </StackPanel>
 
                     <ListView AutomationProperties.AutomationId="ProjectsListView" Grid.Row="1" x:Name="ProjectsListView"
                               SelectionMode="Single"
+                              MouseDoubleClick="OnProjectRowDoubleClicked"
                               Background="Transparent"
                               BorderThickness="0"
                               ItemContainerStyle="{StaticResource StretchRowItemStyle}"
@@ -691,7 +719,7 @@
                                                            VerticalAlignment="Center"/>
                                             </StackPanel>
 
-                                            <TextBlock Text="{Binding Path}" FontSize="11.5" FontFamily="Consolas"
+                                            <TextBlock Text="{Binding Path}" ToolTip="{Binding Path}" FontSize="11.5" FontFamily="Consolas"
                                                        Foreground="{DynamicResource TextFillColorPrimaryBrush}" Opacity="0.58"
                                                        TextTrimming="CharacterEllipsis" Margin="0,4,0,0"/>
 
@@ -1136,6 +1164,7 @@
 
                     <ListView AutomationProperties.AutomationId="AccountsListView" Grid.Row="1" x:Name="AccountsListView"
                               Focusable="False"
+                              MouseDoubleClick="OnAccountRowDoubleClicked"
                               Background="Transparent"
                               BorderThickness="0"
                               ItemContainerStyle="{StaticResource StretchRowItemStyle}"
@@ -1199,7 +1228,7 @@
                                                         </Style>
                                                     </TextBlock.Style>
                                                 </TextBlock>
-                                                <TextBlock Grid.Column="2" Text="{Binding QuotaSummaryText}" FontSize="11.5" Opacity="0.88" Foreground="{DynamicResource BrandAccentTextBrush}" VerticalAlignment="Center" Margin="12,0,0,0"
+                                                <TextBlock Grid.Column="2" Text="{Binding QuotaSummaryText}" ToolTip="{Binding QuotaSummaryText}" FontSize="11.5" Opacity="0.88" Foreground="{DynamicResource BrandAccentTextBrush}" VerticalAlignment="Center" Margin="12,0,0,0"
                                                            Visibility="{Binding ShowQuotaSummary, Converter={StaticResource BoolToVisibility}}"
                                                            TextWrapping="NoWrap" TextTrimming="CharacterEllipsis"/>
                                             </Grid>

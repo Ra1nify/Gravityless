@@ -951,7 +951,7 @@
   "Open Antigravity": "Abrir Antigravity",
   "Open Antigravity IDE": "Abrir Antigravity IDE",
   "Open Appearance": "Abrir Apariencia",
-  "Open Command Palette": "Abrir Paleta de comandos",
+  "Open Command Palette": "Abrir paleta de comandos",
   "Open Conversation Picker": "Abrir selector de conversaciones",
   "Open Conversation in New Tab": "Abrir conversación en una pestaña nueva",
   "Open Diff": "Abrir diferencias",
@@ -1527,7 +1527,7 @@
   "Untracked (Unstaged)": "Sin seguimiento (no preparado)",
   "Update Available": "Actualización disponible",
   "Upgrade": "Mejorar plan",
-  "Upgrade for access": "Mejora tu plan para acceder",
+  "Upgrade for access": "Actualiza para obtener acceso",
   "Upload Files": "Subir archivos",
   "Uploaded project files and in-chat attachments are stored on Google servers and mounted into your cloud sandbox so your agent can read and work with them.": "Los archivos de proyecto subidos y los adjuntos del chat se almacenan en servidores de Google y se montan en tu sandbox en la nube para que tu agente pueda leerlos y trabajar con ellos.",
   "Uploaded to Google Drive": "Subido a Google Drive",
@@ -1646,5 +1646,12 @@
   "when working": "al trabajar",
   "within it.": "en su interior.",
   "• Aggregate cost across all subagents": "• Coste acumulado de todos los subagentes",
-  "• Includes nested subagent costs": "• Incluye costes de subagentes anidados"
+  "• Includes nested subagent costs": "• Incluye costes de subagentes anidados",
+  "Application Menu": "Menú de la aplicación",
+  "Message subagent, @ to mention": "Mensaje al subagente, @ para mencionar",
+  "Message subagent, @ to mention, / for actions": "Mensaje al subagente, @ para mencionar, / para acciones",
+  "Start paid Pro for Argon & Neon": "Inicia Pro de pago para Argon y Neon",
+  "Upgrade to AI Ultra": "Actualizar a AI Ultra",
+  "Higher limits on AI Ultra": "Límites más altos en AI Ultra",
+  "Review in Hub": "Revisar en Hub"
 }

@@ -126,49 +126,6 @@ public class JunctionService
         }
     }
 
-    public static void RemoveFileHardLink(string linkPath)
-    {
-        if (File.Exists(linkPath))
-        {
-            try { File.Delete(linkPath); } catch { }
-        }
-    }
-
-    /// <summary>Creates a directory junction via <c>mklink /J</c>; replaces an existing junction.</summary>
-    public static bool CreateJunction(string junctionPath, string targetPath)
-    {
-        if (!Directory.Exists(targetPath))
-        {
-            Directory.CreateDirectory(targetPath);
-        }
-
-        if (Directory.Exists(junctionPath))
-        {
-            RemoveJunction(junctionPath);
-        }
-
-        var parentDir = Path.GetDirectoryName(junctionPath);
-        if (!string.IsNullOrEmpty(parentDir) && !Directory.Exists(parentDir))
-        {
-            Directory.CreateDirectory(parentDir);
-        }
-
-        var psi = new ProcessStartInfo
-        {
-            FileName = "cmd.exe",
-            Arguments = $"/c mklink /J \"{junctionPath}\" \"{targetPath}\"",
-            CreateNoWindow = true,
-            UseShellExecute = false,
-            RedirectStandardOutput = true,
-            RedirectStandardError = true
-        };
-
-        using var process = Process.Start(psi);
-        process?.WaitForExit();
-
-        return Directory.Exists(junctionPath);
-    }
-
     /// <summary>
     /// Removes a directory reparse point (NTFS junction) without touching its target.
     /// Safe to run under Windows ProcessRedirectionTrustPolicy=EnforceRedirectionTrust; no-op on real directories.
@@ -262,18 +219,23 @@ public class JunctionService
         Directory.Delete(rootDir, true);
     }
 
-    /// <summary>Removes a junction entry without touching the link target.</summary>
-    public static void RemoveJunction(string junctionPath)
+    /// <summary>Recursively copies files and real subdirectories, skipping reparse points.</summary>
+    public static void CopyDirectory(string sourceDir, string destinationDir)
     {
-        if (IsJunction(junctionPath))
+        var dir = new DirectoryInfo(sourceDir);
+        if (!dir.Exists) return;
+
+        Directory.CreateDirectory(destinationDir);
+
+        foreach (var file in dir.GetFiles())
         {
-            UnwrapJunction(junctionPath);
-            return;
+            file.CopyTo(Path.Combine(destinationDir, file.Name), true);
         }
 
-        if (Directory.Exists(junctionPath))
+        foreach (var subDir in dir.GetDirectories())
         {
-            DeleteDirectorySafe(junctionPath);
+            if ((subDir.Attributes & FileAttributes.ReparsePoint) != 0) continue;
+            CopyDirectory(subDir.FullName, Path.Combine(destinationDir, subDir.Name));
         }
     }
 

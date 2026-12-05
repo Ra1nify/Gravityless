@@ -560,28 +560,6 @@ When Gravityless launches Antigravity, the following environment variables are a
         return "{\n  \"mcpServers\": {}\n}";
     }
 
-    public bool SaveMcpConfigRawJson(string rawJson, out string? error)
-    {
-        error = null;
-        try
-        {
-            var node = JsonNode.Parse(rawJson);
-            if (node == null || node["mcpServers"] == null)
-            {
-                error = "JSON 必须包含根属性 \"mcpServers\" 对象。";
-                return false;
-            }
-
-            File.WriteAllText(McpConfigFile, rawJson);
-            return true;
-        }
-        catch (Exception ex)
-        {
-            error = $"JSON 格式错误: {ex.Message}";
-            return false;
-        }
-    }
-
     public bool CreateSkill(string name, string? description, out string? error)
     {
         error = null;
@@ -785,20 +763,6 @@ When Gravityless launches Antigravity, the following environment variables are a
         }
     }
 
-    public bool ImportFromStock(out int skillsImported, out int pluginsImported, out bool mcpImported, out string message)
-    {
-        var hostGemini = ProjectService.GetRealHostGeminiDir();
-        if (!Directory.Exists(hostGemini))
-        {
-            skillsImported = 0;
-            pluginsImported = 0;
-            mcpImported = false;
-            message = $"未检测到宿主机官方 .gemini 目录 ({hostGemini})。";
-            return false;
-        }
-        return ImportFromGeminiDir(hostGemini, out skillsImported, out pluginsImported, out mcpImported, out message);
-    }
-
     /// <summary>Copies skill/plugin directories and merges MCP servers from every known location under <paramref name="sourcePath"/>.</summary>
     public bool ImportFromGeminiDir(string sourcePath, out int skillsImported, out int pluginsImported, out bool mcpImported, out string message)
     {
@@ -842,7 +806,7 @@ When Gravityless launches Antigravity, the following environment variables are a
                         var destDir = Path.Combine(SkillsDir, skillName);
                         try
                         {
-                            CopyDirectory(srcDir, destDir);
+                            JunctionService.CopyDirectory(srcDir, destDir);
                             skillsImported++;
                         }
                         catch { }
@@ -860,7 +824,7 @@ When Gravityless launches Antigravity, the following environment variables are a
                             var destDir = Path.Combine(SkillsDir, skillName);
                             try
                             {
-                                CopyDirectory(dir, destDir);
+                                JunctionService.CopyDirectory(dir, destDir);
                                 skillsImported++;
                             }
                             catch { }
@@ -893,7 +857,7 @@ When Gravityless launches Antigravity, the following environment variables are a
                         var destDir = Path.Combine(PluginsDir, pName);
                         try
                         {
-                            CopyDirectory(srcDir, destDir);
+                            JunctionService.CopyDirectory(srcDir, destDir);
                             pluginsImported++;
                         }
                         catch { }
@@ -911,7 +875,7 @@ When Gravityless launches Antigravity, the following environment variables are a
                             var destDir = Path.Combine(PluginsDir, pName);
                             try
                             {
-                                CopyDirectory(dir, destDir);
+                                JunctionService.CopyDirectory(dir, destDir);
                                 pluginsImported++;
                             }
                             catch { }
@@ -1021,21 +985,6 @@ When Gravityless launches Antigravity, the following environment variables are a
         catch
         {
             return (defaultName, "无法解析 SKILL.md");
-        }
-    }
-
-    private static void CopyDirectory(string sourceDir, string targetDir)
-    {
-        Directory.CreateDirectory(targetDir);
-        foreach (var file in Directory.EnumerateFiles(sourceDir))
-        {
-            var dest = Path.Combine(targetDir, Path.GetFileName(file));
-            File.Copy(file, dest, true);
-        }
-        foreach (var subDir in Directory.EnumerateDirectories(sourceDir))
-        {
-            var destSub = Path.Combine(targetDir, Path.GetFileName(subDir));
-            CopyDirectory(subDir, destSub);
         }
     }
 }

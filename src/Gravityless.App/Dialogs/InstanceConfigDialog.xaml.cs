@@ -115,15 +115,24 @@ public partial class InstanceConfigDialog : FluentWindow
         }
     }
 
-    private void OnCopyInstanceIdClicked(object sender, RoutedEventArgs e)
+    private async void OnCopyInstanceIdClicked(object sender, RoutedEventArgs e)
     {
         try
         {
             Clipboard.SetText(_profile.Id);
-            ModernDialog.ShowSuccess(
-                LocalizationService.GetString("Common_Success", "成功"),
-                LocalizationService.GetString("Instances_CopiedInstanceId", "完整实例 ID 已成功复制到剪贴板！"),
-                this);
+            if (sender is System.Windows.Controls.Button btn && btn.Content is SymbolIcon icon)
+            {
+                var origSymbol = icon.Symbol;
+                var origBrush = icon.Foreground;
+                var origOpacity = icon.Opacity;
+                icon.Symbol = SymbolRegular.Checkmark24;
+                icon.Foreground = Palette.Success;
+                icon.Opacity = 1.0;
+                await Task.Delay(1400);
+                icon.Symbol = origSymbol;
+                icon.Foreground = origBrush;
+                icon.Opacity = origOpacity;
+            }
         }
         catch { }
     }

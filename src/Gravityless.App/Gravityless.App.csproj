@@ -78,8 +78,8 @@
   </PropertyGroup>
 
   <PropertyGroup Condition="'$(Configuration)' == 'Release'">
-    <!-- Strip unused framework-localized resources; the app ships zh-CN and en-US only. -->
-    <SatelliteResourceLanguages>zh-Hans;en</SatelliteResourceLanguages>
+    <!-- Strip unused framework-localized resources; keep only languages shipped by Gravityless. -->
+    <SatelliteResourceLanguages>zh-Hans;zh-Hant;en;ja;ko;fr;de;es</SatelliteResourceLanguages>
     <InvariantGlobalization>false</InvariantGlobalization>
   </PropertyGroup>
 

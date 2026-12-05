@@ -51,29 +51,6 @@ public class QuotaGroupInfo
     public List<QuotaBucketInfo> Buckets { get; set; } = new();
 
     [JsonIgnore]
-    public double? EffectiveFraction
-    {
-        get
-        {
-            double? min = null;
-            void Consider(double? v)
-            {
-                if (v.HasValue) min = min.HasValue ? Math.Min(min.Value, v.Value) : v.Value;
-            }
-
-            Consider(FiveHourFraction);
-            Consider(DailyFraction);
-            Consider(WeeklyFraction);
-            foreach (var bucket in Buckets)
-            {
-                if (bucket.Disabled) continue;
-                Consider(bucket.RemainingFraction);
-            }
-            return min;
-        }
-    }
-
-    [JsonIgnore]
     public DateTime? PrimaryResetTime => FiveHourResetTime ?? WeeklyResetTime ?? DailyResetTime;
 
     [JsonIgnore]

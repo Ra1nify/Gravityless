@@ -24,11 +24,11 @@ public static class ProxyHttpClientFactory
     private const string UserAgent = "Gravityless";
 
     /// <summary>Creates a client for the given proxy config and timeout.</summary>
-    public static HttpClient Create(ProxyConfig? config, TimeSpan timeout)
+    public static HttpClient Create(ProxyConfig? config, TimeSpan timeout, TimeSpan? connectTimeout = null)
     {
         var handler = new SocketsHttpHandler
         {
-            ConnectTimeout = TimeSpan.FromSeconds(10),
+            ConnectTimeout = connectTimeout ?? TimeSpan.FromSeconds(10),
         };
 
         ApplyProxy(handler, config);

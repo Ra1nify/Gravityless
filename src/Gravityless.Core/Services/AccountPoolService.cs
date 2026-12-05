@@ -125,16 +125,15 @@ public class AccountPoolService
         var acc = _accounts.FirstOrDefault(a => a.Id == accountId);
         if (acc == null) return;
 
-        // Collect all present token sources (2.35.1 fallback file, legacy file, and Windows
-        // credential slot) belonging to this account and adopt the freshest access token.
+        // Collect present token sources (fallback token file and Windows credential slot)
+        // belonging to this account and adopt the freshest access token.
         var candidateBlobs = new List<string>();
-        foreach (var fileName in new[] { StandaloneOAuthTokenFileName, LegacyOauthCredsFileName })
+        var tokenPath = Path.Combine(instanceGeminiDir, StandaloneOAuthTokenFileName);
+        if (File.Exists(tokenPath))
         {
-            var path = Path.Combine(instanceGeminiDir, fileName);
-            if (!File.Exists(path)) continue;
             try
             {
-                candidateBlobs.Add(File.ReadAllText(path));
+                candidateBlobs.Add(File.ReadAllText(tokenPath));
             }
             catch (Exception ex)
             {
@@ -298,10 +297,9 @@ public class AccountPoolService
     public const string FetchUserInfoPath = "/v1internal:fetchUserInfo";
 
     public const string StandaloneOAuthTokenFileName = "jetski-standalone-oauth-token";
-    public const string LegacyOauthCredsFileName = "oauth_creds.json";
     public const string KeyringUnavailableMarkerFileName = "antigravity-keyring-unavailable";
 
-    private const string FallbackAntigravityVersion = "2.35.2";
+    private const string FallbackAntigravityVersion = "2.38.0";
     public static string DefaultUserAgent => FormatAntigravityHubUserAgent(ResolveAntigravityVersion(null));
 
     /// <summary>
@@ -792,21 +790,6 @@ public class AccountPoolService
     }
 
     /// <summary>
-    /// Refreshes every account in turn. Each account exchanges its refresh token for a fresh
-    /// access token and then re-reads its quota, so a completed run leaves both current.
-    /// </summary>
-    /// <param name="onProgress">Receives (completed, total, email) after each account finishes.</param>
-    public async Task<(int successCount, int failedCount)> RefreshAllTokensAsync(
-        ProxyConfig? proxyConfig = null,
-        Action<int, int, string>? onProgress = null,
-        CancellationToken cancellationToken = default)
-    {
-        var (success, _, failed) = await RefreshAllTokensDetailedAsync(proxyConfig, onProgress, cancellationToken)
-            .ConfigureAwait(false);
-        return (success, failed);
-    }
-
-    /// <summary>
     /// Refreshes every account and returns separate counts for full success (token + quota),
     /// token-only success (quota failed), and token refresh failure.
     /// </summary>
@@ -1068,59 +1051,6 @@ public class AccountPoolService
         parsed = new Version(major, minor, patch);
         normalized = $"{major}.{minor}.{patch}";
         return true;
-    }
-
-    /// <summary>Queries the quota gateway for structured pool quotas, windows, and experimental Argon status.</summary>
-    public async Task<(bool success, string message)> FetchAccountQuotaAsync(
-        string accountId,
-        ProxyConfig? proxyConfig = null,
-        CancellationToken cancellationToken = default)
-    {
-        var acc = _accounts.FirstOrDefault(a => a.Id == accountId);
-        if (acc == null) return (false, "找不到指定的账号");
-
-        bool justRefreshed = false;
-        // Ensure token is fresh before querying quota (Google OAuth access tokens expire after 1h).
-        if (string.IsNullOrWhiteSpace(acc.AccessToken) ||
-            (acc.AccessTokenExpiresAt.HasValue && acc.AccessTokenExpiresAt.Value <= DateTime.UtcNow.AddMinutes(2)))
-        {
-            var (refreshOk, refreshMsg) = await RefreshTokenAsync(accountId, proxyConfig, autoRetry: true, cancellationToken);
-            if (!refreshOk) return (false, $"刷新凭据失败: {refreshMsg}");
-            justRefreshed = true;
-        }
-
-        // RefreshTokenAsync already fetched quota; avoid duplicate HTTP round-trips when it succeeded cleanly.
-        if (justRefreshed && string.IsNullOrEmpty(acc.QuotaLastError))
-        {
-            return (true, acc.HasArgonEntitlement ? "模型配额同步成功（含 Argon）" : "模型配额同步成功");
-        }
-
-        var accessToken = acc.AccessToken;
-        if (string.IsNullOrWhiteSpace(accessToken))
-        {
-            return (false, "账号未包含有效的 Access Token，请先刷新 Token");
-        }
-
-        using var client = CreateHttpClient(proxyConfig);
-        var result = await FetchAndSaveAccountQuotaInternalAsync(acc, accessToken, client, cancellationToken);
-
-        // If unauthorized (401), access token might have been invalidated; refresh and retry once.
-        if (!result.success && result.message.Contains("401", StringComparison.OrdinalIgnoreCase))
-        {
-            var (refreshOk, refreshMsg) = await RefreshTokenAsync(accountId, proxyConfig, autoRetry: true, cancellationToken);
-            if (!refreshOk) return (false, $"刷新凭据失败: {refreshMsg}");
-            if (string.IsNullOrEmpty(acc.QuotaLastError))
-            {
-                return (true, acc.HasArgonEntitlement ? "模型配额同步成功（含 Argon）" : "模型配额同步成功");
-            }
-
-            if (!string.IsNullOrWhiteSpace(acc.AccessToken))
-            {
-                result = await FetchAndSaveAccountQuotaInternalAsync(acc, acc.AccessToken, client, cancellationToken);
-            }
-        }
-
-        return result;
     }
 
     private async Task<(bool success, string message)> FetchAndSaveAccountQuotaInternalAsync(
@@ -2444,11 +2374,10 @@ public class AccountPoolService
 
         timer.Elapsed += (_, _) =>
         {
-            // A. Watch 2.35.1 fallback token file and legacy oauth_creds.json inside the sandbox.
-            foreach (var fileName in new[] { StandaloneOAuthTokenFileName, LegacyOauthCredsFileName })
+            // A. Watch standalone OAuth fallback token file inside the sandbox.
+            var credFile = Path.Combine(tempGemini, StandaloneOAuthTokenFileName);
+            if (File.Exists(credFile))
             {
-                var credFile = Path.Combine(tempGemini, fileName);
-                if (!File.Exists(credFile)) continue;
                 try
                 {
                     var fileContent = File.ReadAllText(credFile);
@@ -2551,18 +2480,16 @@ public class AccountPoolService
             }
             else
             {
-                // One last check across 2.35.1 fallback file and legacy oauth_creds.json.
-                foreach (var fileName in new[] { StandaloneOAuthTokenFileName, LegacyOauthCredsFileName })
+                // One last check on the standalone OAuth fallback file.
+                var credFile = Path.Combine(tempGemini, StandaloneOAuthTokenFileName);
+                if (File.Exists(credFile))
                 {
-                    var credFile = Path.Combine(tempGemini, fileName);
-                    if (!File.Exists(credFile)) continue;
                     try
                     {
                         var cred = CredentialCodec.Parse(File.ReadAllText(credFile));
                         if (cred?.HasIdentity == true)
                         {
                             profile = NewProfileFrom(cred);
-                            break;
                         }
                     }
                     catch { }
@@ -2737,8 +2664,8 @@ public class AccountPoolService
     }
 
     /// <summary>
-    /// Removes stale fallback credential files (<c>jetski-standalone-oauth-token</c>, legacy
-    /// <c>oauth_creds.json</c>) and the keyring-unavailable marker from a <c>.gemini</c> folder.
+    /// Removes stale fallback credential file (<c>jetski-standalone-oauth-token</c>)
+    /// and the keyring-unavailable marker from a <c>.gemini</c> folder.
     /// </summary>
     public static void ClearTransientGeminiCredentialFiles(string geminiDir)
     {
@@ -2747,7 +2674,6 @@ public class AccountPoolService
         foreach (var path in new[]
         {
             Path.Combine(geminiDir, StandaloneOAuthTokenFileName),
-            Path.Combine(geminiDir, LegacyOauthCredsFileName),
             Path.Combine(geminiDir, "cache", KeyringUnavailableMarkerFileName)
         })
         {

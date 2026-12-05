@@ -127,7 +127,7 @@
   "Ask a quick question without interrupting the main conversation.": "기본 대화를 중단하지 않고 간단한 질문을 합니다.",
   "Ask a side question without interrupting the main conversation": "기본 대화를 중단하지 않고 보조 질문하기",
   "Ask about your code or any topic, get clear answers.": "코드나 어떤 주제에 대해서든 질문하고 명확한 답변을 받으세요.",
-  "Ask anything, @ to mention": "무엇이든 물어보세요, @로 멘션",
+  "Ask anything, @ to mention": "무엇이든 물어보세요 (@로 멘션)",
   "Ask anything, @ to mention, / for actions": "무엇이든 물어보세요, @로 멘션, /로 작업 실행",
   "Ask before sensitive operations.": "민감한 작업 전에 확인을 요청합니다.",
   "Ask the agent to diagnose and fix this server": "에이전트에게 이 서버를 진단하고 수정하도록 요청",
@@ -1527,7 +1527,7 @@
   "Untracked (Unstaged)": "추적되지 않음 (스테이징되지 않음)",
   "Update Available": "업데이트 가능",
   "Upgrade": "업그레이드",
-  "Upgrade for access": "액세스하려면 업그레이드하세요",
+  "Upgrade for access": "업그레이드하여 액세스",
   "Upload Files": "파일 업로드",
   "Uploaded project files and in-chat attachments are stored on Google servers and mounted into your cloud sandbox so your agent can read and work with them.": "업로드된 프로젝트 파일과 채팅 내 첨부 파일은 Google 서버에 저장되며 에이전트가 읽고 작업할 수 있도록 클라우드 샌드박스에 마운트됩니다.",
   "Uploaded to Google Drive": "Google Drive에 업로드됨",
@@ -1646,5 +1646,12 @@
   "when working": "작업 중일 때",
   "within it.": "내부에서.",
   "• Aggregate cost across all subagents": "• 모든 하위 에이전트의 총 비용",
-  "• Includes nested subagent costs": "• 중첩된 하위 에이전트 비용 포함"
+  "• Includes nested subagent costs": "• 중첩된 하위 에이전트 비용 포함",
+  "Application Menu": "애플리케이션 메뉴",
+  "Message subagent, @ to mention": "하위 에이전트에게 메시지 보내기 (@로 멘션)",
+  "Message subagent, @ to mention, / for actions": "하위 에이전트에게 메시지 보내기 (@로 멘션, /로 작업 선택)",
+  "Start paid Pro for Argon & Neon": "Argon & Neon 사용을 위해 유료 Pro 시작",
+  "Upgrade to AI Ultra": "AI Ultra로 업그레이드",
+  "Higher limits on AI Ultra": "AI Ultra에서 더 높은 한도 사용",
+  "Review in Hub": "Hub에서 검토"
 }

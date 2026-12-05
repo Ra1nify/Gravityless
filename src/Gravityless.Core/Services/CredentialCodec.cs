@@ -37,8 +37,6 @@ public sealed class CapturedCredential
 /// </summary>
 public static class CredentialCodec
 {
-    private static readonly JsonSerializerOptions Indented = new() { WriteIndented = true };
-
     /// <summary>
     /// Reads a credential from any supported shape. Accepts both the nested <c>token</c> object
     /// used by the Windows blob / <c>jetski-standalone-oauth-token</c> and the flat layout of
@@ -137,24 +135,6 @@ public static class CredentialCodec
         }
 
         return root.ToJsonString();
-    }
-
-    /// <summary>Builds <c>oauth_creds.json</c> for an instance sandbox.</summary>
-    public static string RenderOauthCreds(AccountProfile account)
-    {
-        var obj = new JsonObject
-        {
-            ["access_token"] = account.AccessToken,
-            ["token_type"] = account.TokenType,
-            ["refresh_token"] = account.RefreshToken,
-            // Stored as epoch milliseconds, which is what the language server expects.
-            ["expiry_date"] = account.AccessTokenExpiresAt is { } expires
-                ? new DateTimeOffset(expires).ToUnixTimeMilliseconds()
-                : 0,
-            ["id_token"] = account.IdToken,
-        };
-
-        return obj.ToJsonString(Indented);
     }
 
     /// <summary>Extracts the email claim from an OpenID id token without validating the signature.</summary>

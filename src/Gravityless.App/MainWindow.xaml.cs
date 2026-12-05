@@ -166,7 +166,6 @@ public partial class MainWindow
 
                 // Slider shows transparency: 0% = opaque, 100% = fully transparent.
                 var transparency = Math.Clamp(1.0 - opacity, 0.00, 1.00);
-                var popupTransparency = Math.Clamp(1.0 - _daemon.PopupOpacity, 0.00, 1.00);
                 if (MicaOpacitySlider != null)
                 {
                     MicaOpacitySlider.Value = transparency;
@@ -374,7 +373,7 @@ public partial class MainWindow
     {
         var managed = _engineService.DetectManagedEngine();
         var hasRunning = _instanceService.Instances.Any(i => i.IsRunning) || _projectService.Projects.Any(p => p.IsRunning);
-        var hasUpdate = _currentManifest != null && managed.IsAvailable && !string.IsNullOrEmpty(_currentManifest.Version) && _currentManifest.Version != managed.Version;
+        var hasUpdate = _currentManifest != null && managed.IsAvailable && EngineService.IsRemoteVersionNewer(_currentManifest.Version, managed.Version);
 
         // Clean dot conveys state while sidebar label keeps neutral theme foreground.
         if (!managed.IsAvailable)
@@ -485,6 +484,49 @@ public partial class MainWindow
             DaemonStatusBadgeContainer.ToolTip = LocalizationService.GetString("Sidebar_DaemonCopiedTip", "守护端口地址已复制");
         }
         catch { }
+    }
+
+    private void OnMainWindowPreviewKeyDown(object sender, System.Windows.Input.KeyEventArgs e)
+    {
+        if ((System.Windows.Input.Keyboard.Modifiers & System.Windows.Input.ModifierKeys.Control) == 0)
+            return;
+
+        string? targetTag = e.Key switch
+        {
+            System.Windows.Input.Key.D1 => "overview",
+            System.Windows.Input.Key.D2 => "instances",
+            System.Windows.Input.Key.D3 => "projects",
+            System.Windows.Input.Key.D4 => "tools",
+            System.Windows.Input.Key.D5 => "proxy",
+            System.Windows.Input.Key.D6 => "accounts",
+            System.Windows.Input.Key.D7 => "appearance",
+            _ => null
+        };
+
+        if (targetTag != null)
+        {
+            SwitchView(targetTag);
+            e.Handled = true;
+            return;
+        }
+
+        if (e.Key == System.Windows.Input.Key.F && ProjectsView?.Visibility == Visibility.Visible && ProjectsSearchBox != null)
+        {
+            ProjectsSearchBox.Focus();
+            ProjectsSearchBox.SelectAll();
+            e.Handled = true;
+        }
+    }
+
+    private static bool IsClickInsideButton(DependencyObject? source)
+    {
+        var cur = source;
+        while (cur != null)
+        {
+            if (cur is System.Windows.Controls.Primitives.ButtonBase) return true;
+            cur = System.Windows.Media.VisualTreeHelper.GetParent(cur);
+        }
+        return false;
     }
 
     private void OnNavItemClicked(object sender, RoutedEventArgs e)
@@ -629,8 +671,7 @@ public partial class MainWindow
     {
         var managed = _engineService.DetectManagedEngine();
         var hasUpdate = _currentManifest != null && managed.IsAvailable &&
-                        !string.IsNullOrEmpty(_currentManifest.Version) &&
-                        !string.Equals(_currentManifest.Version, managed.Version, StringComparison.OrdinalIgnoreCase);
+                        EngineService.IsRemoteVersionNewer(_currentManifest.Version, managed.Version);
 
         UpdateSidebarStatus();
 
@@ -662,10 +703,11 @@ public partial class MainWindow
             CorePathButton.Visibility = Visibility.Collapsed;
         }
 
-        if (_currentManifest != null && CoreUpdateProgressRing?.Visibility != Visibility.Visible)
+        if (_currentManifest != null && !_isCheckingCoreUpdate)
         {
+            var remoteVer = EngineService.NormalizeVersion(_currentManifest.Version);
             var sizeMb = _currentManifest.Size / (1024.0 * 1024.0);
-            var tip = $"v{_currentManifest.Version} · {sizeMb:F1} MB";
+            var tip = $"v{remoteVer} · {sizeMb:F1} MB";
             if (managed.IsAvailable && !hasUpdate)
             {
                 SetInlineUpdateTag(
@@ -682,7 +724,7 @@ public partial class MainWindow
                     CoreUpdateStatusTag,
                     CoreUpdateStatusTagText,
                     InlineUpdateTagState.Update,
-                    string.Format(LocalizationService.GetString("UpdateTag_UpdateFormat", "新版 {0}"), $"v{_currentManifest.Version}"),
+                    string.Format(LocalizationService.GetString("UpdateTag_UpdateFormat", "新版 {0}"), $"v{remoteVer}"),
                     tip);
             }
         }
@@ -695,6 +737,7 @@ public partial class MainWindow
             DownloadInstallButton.Appearance = (!managed.IsAvailable || hasUpdate)
                 ? ControlAppearance.Primary
                 : ControlAppearance.Secondary;
+            DownloadInstallButton.IsEnabled = _updateOpKind == UpdateOpKind.None;
         }
 
         if (UninstallCoreButton != null)
@@ -753,10 +796,25 @@ public partial class MainWindow
         UpdateOverviewWorkspaceSummary();
     }
 
+    private void OnProjectsSearchTextChanged(object sender, System.Windows.Controls.TextChangedEventArgs e)
+    {
+        RefreshProjectsUi();
+    }
+
     private void RefreshProjectsUi()
     {
         _projectDisplayList.Clear();
         var allInstances = _instanceService.Instances.ToList();
+        var query = ProjectsSearchBox?.Text?.Trim();
+
+        bool MatchesFilter(ProjectProfile p)
+        {
+            if (string.IsNullOrEmpty(query)) return true;
+            return (!string.IsNullOrEmpty(p.Name) && p.Name.Contains(query, StringComparison.OrdinalIgnoreCase))
+                || (!string.IsNullOrEmpty(p.Path) && p.Path.Contains(query, StringComparison.OrdinalIgnoreCase))
+                || (!string.IsNullOrEmpty(p.ShortId) && p.ShortId.Contains(query, StringComparison.OrdinalIgnoreCase))
+                || (!string.IsNullOrEmpty(p.Id) && p.Id.Contains(query, StringComparison.OrdinalIgnoreCase));
+        }
 
         // Antigravity keeps project-less chats outside any project. Surface them first so the
         // distinction stays visible.
@@ -764,12 +822,18 @@ public partial class MainWindow
         {
             var loose = _projectService.CreateLooseChatsProfile();
             loose.Name = LocalizationService.GetString("Projects_LooseChatsName", "无项目聊天");
-            _projectDisplayList.Add(new ProjectDisplayItem(loose, allInstances));
+            if (MatchesFilter(loose))
+            {
+                _projectDisplayList.Add(new ProjectDisplayItem(loose, allInstances));
+            }
         }
 
         foreach (var proj in _projectService.Projects)
         {
-            _projectDisplayList.Add(new ProjectDisplayItem(proj, allInstances));
+            if (MatchesFilter(proj))
+            {
+                _projectDisplayList.Add(new ProjectDisplayItem(proj, allInstances));
+            }
         }
         if (ProjectsEmptyState != null)
         {
@@ -954,19 +1018,33 @@ public partial class MainWindow
         RefreshProjectsUi();
     }
 
+    private async void OnProjectRowDoubleClicked(object sender, System.Windows.Input.MouseButtonEventArgs e)
+    {
+        if (IsClickInsideButton(e.OriginalSource as DependencyObject)) return;
+        if ((e.OriginalSource as FrameworkElement)?.DataContext is ProjectDisplayItem item)
+        {
+            await OpenProjectConversationsAsync(item.Id);
+        }
+    }
+
     private async void OnOpenProjectConversationsClicked(object sender, RoutedEventArgs e)
     {
         if (sender is FrameworkElement { Tag: string projId })
         {
-            var proj = _projectService.FindProject(projId);
-            if (proj == null) return;
-            var dlg = new ProjectConversationsDialog(_projectService, proj, this);
-            dlg.ShowDialog();
-
-            // Recount after the dialog: the query hits SQLite and can be slow on large stores.
-            await Task.Run(() => _projectService.RefreshProjectMemoryStats(proj));
-            RefreshProjectsUi();
+            await OpenProjectConversationsAsync(projId);
         }
+    }
+
+    private async Task OpenProjectConversationsAsync(string projId)
+    {
+        var proj = _projectService.FindProject(projId);
+        if (proj == null) return;
+        var dlg = new ProjectConversationsDialog(_projectService, proj, this);
+        dlg.ShowDialog();
+
+        // Recount after the dialog: the query hits SQLite and can be slow on large stores.
+        await Task.Run(() => _projectService.RefreshProjectMemoryStats(proj));
+        RefreshProjectsUi();
     }
 
     private void OnOpenProjectActionsClicked(object sender, RoutedEventArgs e)
@@ -982,169 +1060,6 @@ public partial class MainWindow
             {
                 RefreshProjectsUi();
                 RefreshInstancesUi();
-            }
-        }
-    }
-
-    private void OnPreviewProjectClicked(object sender, RoutedEventArgs e)
-    {
-        if (sender is FrameworkElement { Tag: string projId })
-        {
-            var proj = _projectService.FindProject(projId);
-            if (proj == null) return;
-            var dlg = new ConversationPreviewDialog(_projectService, proj, null, this)
-            {
-                Owner = this
-            };
-            dlg.ShowDialog();
-        }
-    }
-
-    private async void OnDuplicateProjectClicked(object sender, RoutedEventArgs e)
-    {
-        if (sender is FrameworkElement { Tag: string projId })
-        {
-            if (ProjectService.IsLooseChats(projId)) return;
-            var proj = _projectService.FindProject(projId);
-            if (proj == null) return;
-            var newName = ModernDialog.Prompt(
-                LocalizationService.GetString("Dialogs_CloneTitle", "克隆项目"), 
-                string.Format(LocalizationService.GetString("Dialogs_ClonePromptFormat", "复制「{0}」及其记忆库。\n输入新项目名称:"), proj.Name), 
-                string.Format(LocalizationService.GetString("Dialogs_CloneDefaultNameFormat", "{0} 副本"), proj.Name), 
-                owner: this);
-            if (string.IsNullOrWhiteSpace(newName)) return;
-            ProjectsStatusStrip.ShowBusy(string.Format(LocalizationService.GetString("Projects_CloningStatusFormat", "复制「{0}」…"), proj.Name));
-            // Deep copy touches every file in the memory store; keep it off the dispatcher.
-            await Dispatcher.Yield(DispatcherPriority.Background);
-            var cloneName = newName.Trim();
-            var (clone, cloneErr) = await Task.Run(() =>
-            {
-                var c = _projectService.DuplicateProject(projId, cloneName, out var e);
-                return (c, e);
-            });
-            var err = cloneErr;
-            ProjectsStatusStrip.Clear();
-            if (clone != null)
-            {
-                RefreshProjectsUi();
-                ModernDialog.ShowSuccess(LocalizationService.GetString("Dialogs_CloneDoneTitle", "克隆完成"), string.Format(LocalizationService.GetString("Dialogs_CloneDoneFormat", "已创建「{0}」。"), clone.Name), owner: this);
-            }
-            else
-            {
-                ModernDialog.ShowError(LocalizationService.GetString("Dialogs_CloneFailedTitle", "克隆失败"), err, owner: this);
-            }
-        }
-    }
-
-    private void OnRenameProjectClicked(object sender, RoutedEventArgs e)
-    {
-        if (sender is FrameworkElement { Tag: string projId })
-        {
-            if (ProjectService.IsLooseChats(projId)) return;
-            var proj = _projectService.FindProject(projId);
-            if (proj == null) return;
-            var newName = ModernDialog.Prompt(
-                LocalizationService.GetString("Dialogs_RenameTitle", "重命名项目"), 
-                string.Format(LocalizationService.GetString("Dialogs_RenamePromptFormat", "输入「{0}」的新名称:"), proj.Name), 
-                proj.Name, 
-                owner: this);
-            if (string.IsNullOrWhiteSpace(newName) || newName.Trim() == proj.Name) return;
-            if (_projectService.RenameProject(projId, newName.Trim(), out var err))
-            {
-                RefreshProjectsUi();
-                RefreshInstancesUi();
-            }
-            else
-            {
-                ModernDialog.ShowError(LocalizationService.GetString("Dialogs_RenameFailedTitle", "重命名失败"), err, owner: this);
-            }
-        }
-    }
-
-    private void OnOpenProjectMemoryClicked(object sender, RoutedEventArgs e)
-    {
-        if (sender is FrameworkElement { Tag: string projId })
-        {
-            var memDir = _projectService.GetProjectMemoryDir(projId);
-            Directory.CreateDirectory(memDir);
-            try
-            {
-                Process.Start("explorer.exe", memDir);
-            }
-            catch (Exception ex)
-            {
-                ModernDialog.ShowError(
-                    LocalizationService.GetString("Common_Error", "错误"),
-                    string.Format(LocalizationService.GetString("Projects_OpenMemoryFailedFormat", "打开记忆目录失败: {0}"), ex.Message),
-                    this);
-            }
-        }
-    }
-
-    private void OnOpenProjectFolderClicked(object sender, RoutedEventArgs e)
-    {
-        if (sender is FrameworkElement { Tag: string projId })
-        {
-            var proj = _projectService.FindProject(projId);
-            if (proj != null && Directory.Exists(proj.Path))
-            {
-                try
-                {
-                    Process.Start("explorer.exe", proj.Path);
-                }
-                catch (Exception ex)
-                {
-                    ModernDialog.ShowError(
-                        LocalizationService.GetString("Common_Error", "错误"),
-                        string.Format(LocalizationService.GetString("Projects_OpenCodeFailedFormat", "打开代码目录失败: {0}"), ex.Message),
-                        this);
-                }
-            }
-        }
-    }
-
-    private async void OnDeleteProjectClicked(object sender, RoutedEventArgs e)
-    {
-        if (sender is FrameworkElement { Tag: string projId })
-        {
-            if (ProjectService.IsLooseChats(projId)) return;
-            var proj = _projectService.FindProject(projId);
-            if (proj == null) return;
-            if (proj.IsRunning)
-            {
-                ModernDialog.ShowWarning(LocalizationService.GetString("Dialogs_CannotDeleteTitle", "无法删除"), string.Format(LocalizationService.GetString("Dialogs_CannotDeleteRunningFormat", "「{0}」正在运行 (PID: {1})，请先停止。"), proj.Name, proj.ProcessId), owner: this);
-                return;
-            }
-            if (ModernDialog.Confirm(LocalizationService.GetString("Dialogs_RemoveProjectTitle", "移除项目"), string.Format(LocalizationService.GetString("Dialogs_RemoveProjectMessageFormat", "移除「{0}」？记忆库和会话将被清理，源码保留。"), proj.Name), isDestructive: true, owner: this))
-            {
-                // Deleting a memory store can involve thousands of files.
-                var (deleted, delErr) = await Task.Run(() =>
-                {
-                    var ok = _projectService.DeleteProject(projId, out var e);
-                    return (ok, e);
-                });
-
-                if (deleted)
-                {
-                    // Drop dangling references left on instances.
-                    foreach (var inst in _instanceService.Instances)
-                    {
-                        inst.BoundProjectIds.Remove(projId);
-                    }
-                    _instanceService.TrySaveInstances();
-                    RefreshProjectsUi();
-                    RefreshInstancesUi();
-                    UpdateSidebarStatus();
-
-                    if (!string.IsNullOrEmpty(delErr))
-                    {
-                        ModernDialog.ShowWarning(LocalizationService.GetString("Common_Notice", "提示"), delErr, owner: this);
-                    }
-                }
-                else
-                {
-                    ModernDialog.ShowError(LocalizationService.GetString("Dialogs_DeleteFailedTitle", "删除失败"), delErr, owner: this);
-                }
             }
         }
     }
@@ -1171,24 +1086,38 @@ public partial class MainWindow
         }
     }
 
+    private void OnInstanceRowDoubleClicked(object sender, System.Windows.Input.MouseButtonEventArgs e)
+    {
+        if (IsClickInsideButton(e.OriginalSource as DependencyObject)) return;
+        if ((e.OriginalSource as FrameworkElement)?.DataContext is InstanceDisplayItem item)
+        {
+            OpenInstanceConfig(item.Id);
+        }
+    }
+
     private void OnConfigureInstanceClicked(object sender, RoutedEventArgs e)
     {
         if (sender is FrameworkElement { Tag: string instId })
         {
-            var inst = _instanceService.Instances.FirstOrDefault(i => i.Id == instId);
-            if (inst == null) return;
-            var sandboxDir = Path.Combine(AppDomain.CurrentDomain.BaseDirectory, "data", "instances", inst.Id);
-            var dialog = new InstanceConfigDialog(inst, _accountPool.Accounts.ToList(), sandboxDir, isCreateMode: false, availableProjects: _projectService.Projects.ToList())
-            {
-                Owner = this
-            };
-            if (dialog.ShowDialog() == true && dialog.Saved)
-            {
-                _instanceService.SaveInstances();
-                RefreshInstancesUi();
-                RefreshAccountsUi();
-                UpdateSidebarStatus();
-            }
+            OpenInstanceConfig(instId);
+        }
+    }
+
+    private void OpenInstanceConfig(string instId)
+    {
+        var inst = _instanceService.Instances.FirstOrDefault(i => i.Id == instId);
+        if (inst == null) return;
+        var sandboxDir = Path.Combine(AppDomain.CurrentDomain.BaseDirectory, "data", "instances", inst.Id);
+        var dialog = new InstanceConfigDialog(inst, _accountPool.Accounts.ToList(), sandboxDir, isCreateMode: false, availableProjects: _projectService.Projects.ToList())
+        {
+            Owner = this
+        };
+        if (dialog.ShowDialog() == true && dialog.Saved)
+        {
+            _instanceService.SaveInstances();
+            RefreshInstancesUi();
+            RefreshAccountsUi();
+            UpdateSidebarStatus();
         }
     }
 
@@ -1656,19 +1585,33 @@ public partial class MainWindow
         }
     }
 
+    private void OnAccountRowDoubleClicked(object sender, System.Windows.Input.MouseButtonEventArgs e)
+    {
+        if (IsClickInsideButton(e.OriginalSource as DependencyObject)) return;
+        if ((e.OriginalSource as FrameworkElement)?.DataContext is AccountDisplayItem item)
+        {
+            OpenAccountDetails(item.Id);
+        }
+    }
+
     private void OnAccountDetailsClicked(object sender, RoutedEventArgs e)
     {
         if (sender is FrameworkElement { Tag: string accId })
         {
-            var acc = _accountPool.Accounts.FirstOrDefault(a => a.Id == accId);
-            if (acc == null) return;
-                var dlg = new AccountDetailsDialog(acc, _accountPool, _instanceService, _currentProxyConfig)
-            {
-                Owner = this
-            };
-            dlg.ShowDialog();
-            RefreshAccountsUi();
+            OpenAccountDetails(accId);
         }
+    }
+
+    private void OpenAccountDetails(string accId)
+    {
+        var acc = _accountPool.Accounts.FirstOrDefault(a => a.Id == accId);
+        if (acc == null) return;
+        var dlg = new AccountDetailsDialog(acc, _accountPool, _instanceService, _currentProxyConfig)
+        {
+            Owner = this
+        };
+        dlg.ShowDialog();
+        RefreshAccountsUi();
     }
 
     private async void OnRefreshTokenClicked(object sender, RoutedEventArgs e)
@@ -1986,9 +1929,8 @@ public partial class MainWindow
         }
     }
 
-    // Overview update operations share one TTL-guarded exclusive lock: a concurrent request is
-    // rejected while the holder is within its idle TTL, and after that the holder counts as stalled
-    // and is cancelled. Check and install also run a watchdog that offers a retry; uninstall is local.
+    // Overview core update operations share one exclusive slot; users can cancel via the inline button
+    // and network operations rely on HttpClient timeouts rather than a blocking modal watchdog.
 
     private enum UpdateOpKind
     {
@@ -1998,23 +1940,14 @@ public partial class MainWindow
         CoreUninstall
     }
 
-    /// <summary>Idle tolerance while waiting on the network.</summary>
-    private static readonly TimeSpan UpdateOpIdleTtlNetwork = TimeSpan.FromSeconds(10);
-
-    /// <summary>Idle tolerance for the local install phase, which reports no progress.</summary>
-    private static readonly TimeSpan UpdateOpIdleTtlLocal = TimeSpan.FromMinutes(2);
-
-    /// <summary>Watchdog poll interval.</summary>
-    private static readonly TimeSpan UpdateOpWatchdogPoll = TimeSpan.FromSeconds(1);
-
     private UpdateOpKind _updateOpKind = UpdateOpKind.None;
-    private DateTime _updateOpLastActivityUtc;
-    private TimeSpan _updateOpIdleTtl = UpdateOpIdleTtlNetwork;
     private int _updateOpGeneration;
     private CancellationTokenSource? _updateOpCts;
+    private CancellationTokenSource? _appUpdateDownloadCts;
+    private bool _isCheckingCoreUpdate;
     private bool _startupUpdateAutoChecked;
 
-    /// <summary>Takes the exclusive slot; a holder past its idle TTL is cancelled and replaced.</summary>
+    /// <summary>Takes the exclusive slot; rejects concurrent requests while an operation is active.</summary>
     private bool TryEnterUpdateOp(UpdateOpKind kind, out int generation, out CancellationToken token)
     {
         generation = 0;
@@ -2022,22 +1955,13 @@ public partial class MainWindow
 
         if (_updateOpKind != UpdateOpKind.None)
         {
-            if (DateTime.UtcNow - _updateOpLastActivityUtc < _updateOpIdleTtl)
-            {
-                return false;
-            }
-
-            // Stalled holder: cancel but do not Dispose, in-flight callbacks may still reference the source.
-            CancelCurrentUpdateOp();
-            _updateOpCts = null;
+            return false;
         }
 
         _updateOpCts = new CancellationTokenSource();
         _updateOpGeneration++;
         generation = _updateOpGeneration;
         _updateOpKind = kind;
-        _updateOpLastActivityUtc = DateTime.UtcNow;
-        _updateOpIdleTtl = UpdateOpIdleTtlNetwork;
         token = _updateOpCts.Token;
         return true;
     }
@@ -2068,13 +1992,20 @@ public partial class MainWindow
         }
     }
 
-    /// <summary>Stamps progress so the watchdog can tell a slow operation from a stalled one.</summary>
-    private void TouchUpdateOp()
+    private void OnCancelUpdateOpClicked(object sender, RoutedEventArgs e)
     {
-        if (_updateOpKind != UpdateOpKind.None)
+        if (CancelCoreOpButton != null) CancelCoreOpButton.IsEnabled = false;
+        CancelCurrentUpdateOp();
+    }
+
+    private void OnCancelAppUpdateClicked(object sender, RoutedEventArgs e)
+    {
+        if (CancelAppUpdateButton != null) CancelAppUpdateButton.IsEnabled = false;
+        try
         {
-            _updateOpLastActivityUtc = DateTime.UtcNow;
+            _appUpdateDownloadCts?.Cancel();
         }
+        catch (ObjectDisposedException) { }
     }
 
     /// <summary>Returns false when another operation still holds the slot.</summary>
@@ -2084,8 +2015,6 @@ public partial class MainWindow
         {
             return false;
         }
-
-        _ = RunUpdateStallWatchdogAsync(kind, generation);
 
         try
         {
@@ -2104,68 +2033,15 @@ public partial class MainWindow
         }
         catch (OperationCanceledException)
         {
-            // Whoever cancelled (watchdog or user) resets the UI.
+            ResetUpdateOpUi(kind);
         }
         finally
         {
             ExitUpdateOp(generation);
+            RefreshEngineStatus();
         }
 
         return true;
-    }
-
-    /// <summary>Offers a retry once no progress is seen for the idle TTL. Check and install only.</summary>
-    private async Task RunUpdateStallWatchdogAsync(UpdateOpKind kind, int generation)
-    {
-        if (kind is not (UpdateOpKind.CoreCheck or UpdateOpKind.CoreInstall))
-        {
-            return;
-        }
-
-        while (true)
-        {
-            await Task.Delay(UpdateOpWatchdogPoll);
-
-            // Finished, or the slot was taken over by another operation.
-            if (generation != _updateOpGeneration || _updateOpKind != kind)
-            {
-                return;
-            }
-
-            if (DateTime.UtcNow - _updateOpLastActivityUtc < _updateOpIdleTtl)
-            {
-                continue;
-            }
-
-            break;
-        }
-
-        var isCheck = kind == UpdateOpKind.CoreCheck;
-        var retry = ModernDialog.Confirm(
-            LocalizationService.GetString("CloudUpdate_StallTitle", "更新操作超时"),
-            isCheck
-                ? LocalizationService.GetString("CloudUpdate_StallCheckMessage", "检查更新已超过 10 秒没有任何响应，是否重试？")
-                : LocalizationService.GetString("CloudUpdate_StallInstallMessage", "下载并安装长时间没有任何进展，是否重试？"),
-            LocalizationService.GetString("CloudUpdate_StallRetryBtn", "重试"),
-            LocalizationService.GetString("Common_Cancel", "取消"),
-            isDestructive: false,
-            owner: this);
-
-        // The modal dialog keeps pumping messages, so the operation may have ended meanwhile.
-        if (generation != _updateOpGeneration || _updateOpKind != kind)
-        {
-            return;
-        }
-
-        CancelCurrentUpdateOp();
-
-        if (retry)
-        {
-            await StartUpdateOpAsync(kind);
-            return;
-        }
-
-        ResetUpdateOpUi(kind);
     }
 
     /// <summary>
@@ -2247,6 +2123,12 @@ public partial class MainWindow
     /// <summary>Checks for a newer app build and updates the inline status tag.</summary>
     private async void OnCheckAppUpdateClicked(object sender, RoutedEventArgs e)
     {
+        await CheckAppUpdateAsync(isSilent: false);
+    }
+
+    private async Task CheckAppUpdateAsync(bool isSilent)
+    {
+        if (AppUpdateButton != null && !AppUpdateButton.IsEnabled) return;
         if (AppUpdateButton != null) AppUpdateButton.IsEnabled = false;
         if (AppUpdateInstallButton != null)
         {
@@ -2255,7 +2137,7 @@ public partial class MainWindow
         }
 
         SetInlineUpdateTag(AppUpdateProgressRing, AppUpdateStatusTag, AppUpdateStatusTagText, InlineUpdateTagState.Checking);
-        if (AppUpdateInfoBar != null) AppUpdateInfoBar.IsOpen = false;
+        if (!isSilent && AppUpdateInfoBar != null) AppUpdateInfoBar.IsOpen = false;
 
         try
         {
@@ -2265,6 +2147,11 @@ public partial class MainWindow
             if (!result.IsSuccess || result.Info == null)
             {
                 _pendingAppUpdate = null;
+                if (isSilent)
+                {
+                    SetInlineUpdateTag(AppUpdateProgressRing, AppUpdateStatusTag, AppUpdateStatusTagText, InlineUpdateTagState.None);
+                    return;
+                }
                 var err = DescribeUpdateFailure(result);
                 SetInlineUpdateTag(AppUpdateProgressRing, AppUpdateStatusTag, AppUpdateStatusTagText, InlineUpdateTagState.Fail, tooltip: err);
                 SetAppUpdateStatus(err, InfoBarSeverity.Error);
@@ -2277,6 +2164,11 @@ public partial class MainWindow
             if (local <= 0)
             {
                 _pendingAppUpdate = null;
+                if (isSilent)
+                {
+                    SetInlineUpdateTag(AppUpdateProgressRing, AppUpdateStatusTag, AppUpdateStatusTagText, InlineUpdateTagState.None);
+                    return;
+                }
                 var noCode = LocalizationService.GetString("Overview_AppUpdateNoLocalCode", "当前构建无版本码，跳过比较。");
                 SetInlineUpdateTag(AppUpdateProgressRing, AppUpdateStatusTag, AppUpdateStatusTagText, InlineUpdateTagState.Fail, tooltip: noCode);
                 SetAppUpdateStatus(noCode, InfoBarSeverity.Warning);
@@ -2290,7 +2182,7 @@ public partial class MainWindow
                     LocalizationService.GetString("Overview_AppUpdateLatestFormat", "已是最新版本 {0}。"),
                     AppVersion.ReadLocalVersionName());
                 SetInlineUpdateTag(AppUpdateProgressRing, AppUpdateStatusTag, AppUpdateStatusTagText, InlineUpdateTagState.Latest, tooltip: latestText);
-                if (AppUpdateInfoBar != null)
+                if (!isSilent && AppUpdateInfoBar != null)
                 {
                     AppUpdateInfoBar.IsOpen = false;
                 }
@@ -2301,6 +2193,11 @@ public partial class MainWindow
             if (asset == null)
             {
                 _pendingAppUpdate = null;
+                if (isSilent)
+                {
+                    SetInlineUpdateTag(AppUpdateProgressRing, AppUpdateStatusTag, AppUpdateStatusTagText, InlineUpdateTagState.None);
+                    return;
+                }
                 var noAsset = string.Format(
                     LocalizationService.GetString("Overview_AppUpdateNoAssetFormat", "版本 {0} 没有适用于本机架构的安装包。"),
                     info.Version);
@@ -2323,10 +2220,7 @@ public partial class MainWindow
                 info.Version);
 
             SetInlineUpdateTag(AppUpdateProgressRing, AppUpdateStatusTag, AppUpdateStatusTagText, InlineUpdateTagState.Update, foundTag, foundMsg);
-            if (AppUpdateInfoBar != null)
-            {
-                AppUpdateInfoBar.IsOpen = false;
-            }
+            SetAppUpdateStatus($"{AppVersion.ReadLocalVersionName()} → v{EngineService.NormalizeVersion(info.Version)}{sizeText}", InfoBarSeverity.Informational);
 
             if (AppUpdateInstallButton != null)
             {
@@ -2337,6 +2231,11 @@ public partial class MainWindow
         catch (Exception ex)
         {
             _pendingAppUpdate = null;
+            if (isSilent)
+            {
+                SetInlineUpdateTag(AppUpdateProgressRing, AppUpdateStatusTag, AppUpdateStatusTagText, InlineUpdateTagState.None);
+                return;
+            }
             SetInlineUpdateTag(AppUpdateProgressRing, AppUpdateStatusTag, AppUpdateStatusTagText, InlineUpdateTagState.Fail, tooltip: ex.Message);
             SetAppUpdateStatus(ex.Message, InfoBarSeverity.Error);
         }
@@ -2357,6 +2256,10 @@ public partial class MainWindow
 
         if (AppUpdateInstallButton != null) AppUpdateInstallButton.IsEnabled = false;
         if (AppUpdateButton != null) AppUpdateButton.IsEnabled = false;
+        if (CancelAppUpdateButton != null) CancelAppUpdateButton.IsEnabled = true;
+
+        _appUpdateDownloadCts?.Dispose();
+        _appUpdateDownloadCts = new CancellationTokenSource();
 
         SetAppUpdateStatus(
             LocalizationService.GetString("Overview_AppUpdateDownloading", "正在下载安装包…"),
@@ -2377,7 +2280,16 @@ public partial class MainWindow
                 }
             });
 
-            var (path, error) = await _appInstaller.DownloadAsync(asset, progress);
+            var (path, error) = await _appInstaller.DownloadAsync(asset, progress, _appUpdateDownloadCts.Token);
+
+            if (_appUpdateDownloadCts.IsCancellationRequested)
+            {
+                SetAppUpdateStatus(
+                    LocalizationService.GetString("CloudUpdate_Aborted", "更新已取消。"),
+                    InfoBarSeverity.Warning);
+                if (AppUpdateInstallButton != null) AppUpdateInstallButton.IsEnabled = true;
+                return;
+            }
 
             if (path == null)
             {
@@ -2405,6 +2317,13 @@ public partial class MainWindow
                 if (AppUpdateInstallButton != null) AppUpdateInstallButton.IsEnabled = true;
             }
         }
+        catch (OperationCanceledException)
+        {
+            SetAppUpdateStatus(
+                LocalizationService.GetString("CloudUpdate_Aborted", "更新已取消。"),
+                InfoBarSeverity.Warning);
+            if (AppUpdateInstallButton != null) AppUpdateInstallButton.IsEnabled = true;
+        }
         catch (Exception ex)
         {
             SetAppUpdateStatus(ex.Message, InfoBarSeverity.Error);
@@ -2412,6 +2331,8 @@ public partial class MainWindow
         }
         finally
         {
+            _appUpdateDownloadCts?.Dispose();
+            _appUpdateDownloadCts = null;
             SetAppUpdateProgressVisible(false);
             if (AppUpdateButton != null) AppUpdateButton.IsEnabled = true;
         }
@@ -2488,6 +2409,7 @@ public partial class MainWindow
         switch (kind)
         {
             case UpdateOpKind.CoreCheck:
+                _isCheckingCoreUpdate = false;
                 SetInlineUpdateTag(CoreUpdateProgressRing, CoreUpdateStatusTag, CoreUpdateStatusTagText, InlineUpdateTagState.Fail, tooltip: aborted);
                 SetUpdateStatus(aborted, InfoBarSeverity.Warning);
                 CheckUpdateButton.IsEnabled = true;
@@ -2499,7 +2421,7 @@ public partial class MainWindow
                 SetUpdateProgressVisible(false);
                 SetUpdateStatus(aborted, InfoBarSeverity.Warning);
                 CheckUpdateButton.IsEnabled = true;
-                DownloadInstallButton.IsEnabled = _currentManifest != null;
+                DownloadInstallButton.IsEnabled = true;
                 if (UninstallCoreButton != null)
                 {
                     UninstallCoreButton.IsEnabled = _engineService.DetectManagedEngine().IsAvailable;
@@ -2508,7 +2430,7 @@ public partial class MainWindow
         }
     }
 
-    /// <summary>Runs one update check per session, deferred past the first frame.</summary>
+    /// <summary>Runs one update check per session (core + silent app check), deferred past the first frame.</summary>
     private void TriggerStartupUpdateCheck()
     {
         if (_startupUpdateAutoChecked)
@@ -2523,12 +2445,12 @@ public partial class MainWindow
             {
                 try
                 {
-                    // Silent: if the user already started a check, this call is simply refused.
-                    await StartUpdateOpAsync(UpdateOpKind.CoreCheck);
+                    await Task.WhenAll(
+                        StartUpdateOpAsync(UpdateOpKind.CoreCheck),
+                        CheckAppUpdateAsync(isSilent: true));
                 }
                 catch (Exception ex)
                 {
-                    // Nobody is waiting here, so report on the card instead of throwing from async void.
                     SetUpdateStatus(
                         string.Format(LocalizationService.GetString("CloudUpdate_CheckFailedFormat", "检查更新失败: {0}"), ex.Message),
                         InfoBarSeverity.Error);
@@ -2544,21 +2466,42 @@ public partial class MainWindow
 
     private async Task RunCoreCheckAsync(CancellationToken cancellationToken)
     {
+        _isCheckingCoreUpdate = true;
+        if (CheckUpdateButton != null) CheckUpdateButton.IsEnabled = false;
         SetInlineUpdateTag(CoreUpdateProgressRing, CoreUpdateStatusTag, CoreUpdateStatusTagText, InlineUpdateTagState.Checking);
         if (UpdateInfoBar != null) UpdateInfoBar.IsOpen = false;
         SetDownloadLink(null);
         try
         {
             _currentManifest = await _engineService.FetchLatestManifestAsync(cancellationToken);
+            _isCheckingCoreUpdate = false;
+
             if (_currentManifest != null)
             {
-                if (UpdateInfoBar != null)
+                SetDownloadLink(_currentManifest.DownloadUrl);
+                RefreshEngineStatus();
+
+                var managed = _engineService.DetectManagedEngine();
+                var remoteVer = EngineService.NormalizeVersion(_currentManifest.Version);
+                var sizeMb = _currentManifest.Size / (1024.0 * 1024.0);
+                var hasUpdate = managed.IsAvailable && EngineService.IsRemoteVersionNewer(remoteVer, managed.Version);
+
+                if (hasUpdate)
+                {
+                    SetUpdateStatus(
+                        $"v{managed.Version} → v{remoteVer} ({sizeMb:F1} MB)",
+                        InfoBarSeverity.Informational);
+                }
+                else if (!managed.IsAvailable)
+                {
+                    SetUpdateStatus(
+                        $"v{remoteVer} ({sizeMb:F1} MB)",
+                        InfoBarSeverity.Informational);
+                }
+                else if (UpdateInfoBar != null)
                 {
                     UpdateInfoBar.IsOpen = false;
                 }
-                SetDownloadLink(_currentManifest.DownloadUrl);
-                DownloadInstallButton.IsEnabled = true;
-                RefreshEngineStatus();
             }
             else
             {
@@ -2569,13 +2512,24 @@ public partial class MainWindow
         }
         catch (OperationCanceledException)
         {
-            // Cancelled by the watchdog; it resets the UI.
+            _isCheckingCoreUpdate = false;
+            throw;
         }
         catch (Exception ex)
         {
+            _isCheckingCoreUpdate = false;
             var checkFailed = string.Format(LocalizationService.GetString("CloudUpdate_CheckFailedFormat", "检查更新失败: {0}"), ex.Message);
             SetInlineUpdateTag(CoreUpdateProgressRing, CoreUpdateStatusTag, CoreUpdateStatusTagText, InlineUpdateTagState.Fail, tooltip: checkFailed);
             SetUpdateStatus(checkFailed, InfoBarSeverity.Error);
+        }
+        finally
+        {
+            _isCheckingCoreUpdate = false;
+            if (CoreUpdateProgressRing != null && CoreUpdateProgressRing.Visibility == Visibility.Visible)
+            {
+                CoreUpdateProgressRing.Visibility = Visibility.Collapsed;
+            }
+            if (CheckUpdateButton != null) CheckUpdateButton.IsEnabled = true;
         }
     }
 
@@ -2649,6 +2603,32 @@ public partial class MainWindow
             if (ofd.ShowDialog(this) != true) return;
             _pendingLocalInstallerPath = ofd.FileName;
         }
+        else if (_currentManifest == null)
+        {
+            // Online download chosen before manifest was fetched: fetch it first.
+            await StartUpdateOpAsync(UpdateOpKind.CoreCheck);
+            if (_currentManifest == null) return;
+        }
+
+        // Confirm stopping running instances BEFORE entering the update op slot so a modal prompt
+        // never blocks or races with the install lifecycle.
+        if (_instanceService.Instances.Any(i => i.IsRunning))
+        {
+            var confirm = ModernDialog.Confirm(
+                LocalizationService.GetString("CloudUpdate_RunningConfirmTitle", "升级前确认"),
+                LocalizationService.GetString("CloudUpdate_RunningConfirmMessage", "检测到当前有正在运行的 Antigravity 实例。\n进行核心全新部署需要先关闭所有运行实例以释放文件占用，是否立即停止所有实例并继续？"),
+                isDestructive: true,
+                owner: this);
+            if (!confirm)
+            {
+                _pendingLocalInstallerPath = null;
+                return;
+            }
+            foreach (var inst in _instanceService.Instances.Where(i => i.IsRunning))
+            {
+                _instanceService.StopInstance(inst.Id);
+            }
+        }
 
         await StartUpdateOpAsync(UpdateOpKind.CoreInstall);
     }
@@ -2658,24 +2638,13 @@ public partial class MainWindow
         // A locally sideloaded installer needs no manifest; the online path still does.
         var localPath = _pendingLocalInstallerPath;
         if (localPath == null && _currentManifest == null) return;
-        // Running instances hold file locks on the core directory.
-        if (_instanceService.Instances.Any(i => i.IsRunning))
-        {
-            var confirm = ModernDialog.Confirm(
-                LocalizationService.GetString("CloudUpdate_RunningConfirmTitle", "升级前确认"),
-                LocalizationService.GetString("CloudUpdate_RunningConfirmMessage", "检测到当前有正在运行的 Antigravity 实例。\n进行核心全新部署需要先关闭所有运行实例以释放文件占用，是否立即停止所有实例并继续？"),
-                isDestructive: true,
-                owner: this);
-            if (!confirm) return;
-            foreach (var inst in _instanceService.Instances.Where(i => i.IsRunning))
-            {
-                _instanceService.StopInstance(inst.Id);
-            }
-        }
+
         DownloadInstallButton.IsEnabled = false;
         CheckUpdateButton.IsEnabled = false;
         if (UninstallCoreButton != null) UninstallCoreButton.IsEnabled = false;
+        if (CancelCoreOpButton != null) CancelCoreOpButton.IsEnabled = true;
         SetUpdateProgressVisible(true);
+
         // Local files are user-selected and must survive the cleanup in finally; only a
         // downloaded temp file is safe to delete afterwards.
         var deleteInstallerAfter = localPath == null;
@@ -2692,39 +2661,44 @@ public partial class MainWindow
                     LocalizationService.GetString("CloudUpdate_SideloadTitle", "本地安装包"),
                     Path.GetFileName(localPath));
                 InstallProgressBar.IsIndeterminate = true;
+                InstallProgressLabel.Text = Path.GetFileName(localPath);
             }
 
-            // Stage 3: silent uninstall and cleanup of the core directory.
+            // Stage 3: silent uninstall and cleanup of the core directory (runs off UI thread).
             SetUpdateStage(
                 LocalizationService.GetString("CloudUpdate_Stage3Title", "卸载旧版核心"),
                 LocalizationService.GetString("CloudUpdate_Stage3Uninstall", "正在清理运行目录…"));
-            // Local phase from here: no progress callbacks, so widen the idle tolerance.
-            _updateOpIdleTtl = UpdateOpIdleTtlLocal;
-            TouchUpdateOp();
+            InstallProgressBar.IsIndeterminate = true;
+            InstallProgressLabel.Text = LocalizationService.GetString("CloudUpdate_Stage3Uninstall", "正在清理运行目录…");
             await _engineService.UninstallExistingCoreAsync(cancellationToken);
-            // Stage 4: fresh silent install into the core directory.
+
+            // Stage 4: fresh silent install & runtime patch off UI thread.
+            var stage4Title = LocalizationService.GetString("CloudUpdate_Stage4Title", "部署核心");
             SetUpdateStage(
-                LocalizationService.GetString("CloudUpdate_Stage4Title", "部署核心"),
+                stage4Title,
                 LocalizationService.GetString("CloudUpdate_Stage4Install", "正在部署 Managed 便携核心…"));
-            TouchUpdateOp();
-            await _engineService.InstallToManagedCoreAsync(installerPath!, cancellationToken);
-            InstallProgressBar.IsIndeterminate = false;
-            InstallProgressBar.Value = 100;
+            await _engineService.InstallToManagedCoreAsync(
+                installerPath!,
+                cancellationToken,
+                stageMsg => Dispatcher.Invoke(() =>
+                {
+                    InstallProgressLabel.Text = stageMsg;
+                    SetUpdateStage(stage4Title, stageMsg);
+                }));
+
+            var installed = _engineService.DetectManagedEngine();
+            var doneDetail = installed.IsAvailable
+                ? $"{LocalizationService.GetString("CloudUpdate_InstallSuccess", "Managed 核心已部署。")} (v{installed.Version})"
+                : LocalizationService.GetString("CloudUpdate_InstallSuccess", "Managed 核心已部署。");
+
             SetUpdateStage(
                 LocalizationService.GetString("CloudUpdate_InstallDoneTitle", "安装完成"),
-                LocalizationService.GetString("CloudUpdate_InstallSuccess", "Managed 核心已部署。"),
+                doneDetail,
                 InfoBarSeverity.Success);
-            TouchUpdateOp();
-            RefreshEngineStatus();
-            UpdateSidebarStatus();
-            ModernDialog.ShowSuccess(
-                LocalizationService.GetString("CloudUpdate_InstallDoneTitle", "安装完成"),
-                LocalizationService.GetString("CloudUpdate_InstallDoneMessage", "已部署 Managed 核心，临时安装包已清理。"),
-                this);
         }
         catch (OperationCanceledException)
         {
-            // Cancelled by the watchdog; it resets the UI.
+            throw;
         }
         catch (Exception ex)
         {
@@ -2732,10 +2706,6 @@ public partial class MainWindow
                 LocalizationService.GetString("CloudUpdate_InstallFailedTitle", "安装失败"),
                 string.Format(LocalizationService.GetString("CloudUpdate_InstallFailedFormat", "安装失败: {0}"), ex.Message),
                 InfoBarSeverity.Error);
-            ModernDialog.ShowError(
-                LocalizationService.GetString("Common_Error", "错误"),
-                string.Format(LocalizationService.GetString("CloudUpdate_InstallFailedFormat", "安装失败: {0}"), ex.Message),
-                this);
         }
         finally
         {
@@ -2747,7 +2717,8 @@ public partial class MainWindow
             }
             await _engineService.CleanTempInstallersAsync();
             _pendingLocalInstallerPath = null;
-            DownloadInstallButton.IsEnabled = _currentManifest != null || localPath != null;
+            InstallProgressBar.IsIndeterminate = false;
+            SetUpdateProgressVisible(false);
             CheckUpdateButton.IsEnabled = true;
             if (UninstallCoreButton != null) UninstallCoreButton.IsEnabled = _engineService.DetectManagedEngine().IsAvailable;
         }
@@ -2760,14 +2731,13 @@ public partial class MainWindow
     private async Task<string> DownloadCoreInstallerAsync(CancellationToken cancellationToken)
     {
         InstallProgressBar.IsIndeterminate = false;
+        InstallProgressBar.Value = 0;
         SetUpdateStage(
             LocalizationService.GetString("CloudUpdate_Stage1Title", "下载安装包"),
             LocalizationService.GetString("CloudUpdate_Stage1Download", "正在下载至临时目录…"));
-        TouchUpdateOp();
 
         var progress = new Progress<DownloadProgress>(p =>
         {
-            TouchUpdateOp();
             InstallProgressBar.Value = p.Percent;
             InstallProgressLabel.Text = string.Format(
                 LocalizationService.GetString("CloudUpdate_Stage1PercentFormat", "正在下载安装程序… {0}%  {1}"),
@@ -2781,8 +2751,7 @@ public partial class MainWindow
         SetUpdateStage(
             LocalizationService.GetString("CloudUpdate_Stage2Title", "校验安装包"),
             LocalizationService.GetString("CloudUpdate_Stage2Verified", "SHA512 校验通过。"));
-        TouchUpdateOp();
-        await Task.Delay(200, cancellationToken);
+        InstallProgressLabel.Text = LocalizationService.GetString("CloudUpdate_Stage2Verified", "SHA512 校验通过。");
 
         return path;
     }

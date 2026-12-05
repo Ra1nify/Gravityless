@@ -51,69 +51,6 @@ public class EngineService : IDisposable
 
     public string GetTempInstallerDir() => Path.Combine(Path.GetTempPath(), "Gravityless");
 
-    [Obsolete("Deprecated: the user locates a .gemini or custom workspace directory instead.")]
-    public AntigravityEngine DetectStockEngine()
-    {
-        var engine = new AntigravityEngine
-        {
-            Type = EngineType.Stock,
-            IsAvailable = false,
-            StatusDescription = "未找到本机已安装的 Antigravity"
-        };
-
-        var localAppData = Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData);
-        var defaultPath = Path.Combine(localAppData, "Programs", "antigravity", "Antigravity.exe");
-
-        if (File.Exists(defaultPath))
-        {
-            engine.ExecutablePath = defaultPath;
-            engine.IsAvailable = true;
-            engine.Version = GetExeVersion(defaultPath);
-            engine.StatusDescription = $"已在标准路径发现本机安装版 ({engine.Version})";
-            return engine;
-        }
-
-        // Fallback: UninstallString from the per-user uninstall registry keys
-        try
-        {
-            using var key = Registry.CurrentUser.OpenSubKey(@"Software\Microsoft\Windows\CurrentVersion\Uninstall");
-            if (key != null)
-            {
-                foreach (var subKeyName in key.GetSubKeyNames())
-                {
-                    using var subKey = key.OpenSubKey(subKeyName);
-                    var displayName = subKey?.GetValue("DisplayName")?.ToString();
-                    if (!string.IsNullOrEmpty(displayName) && displayName.Contains("Antigravity", StringComparison.OrdinalIgnoreCase))
-                    {
-                        var uninstallStr = subKey?.GetValue("UninstallString")?.ToString();
-                        if (!string.IsNullOrEmpty(uninstallStr))
-                        {
-                            var dir = Path.GetDirectoryName(uninstallStr.Trim('"', ' '));
-                            if (dir != null)
-                            {
-                                var exe = Path.Combine(dir, "Antigravity.exe");
-                                if (File.Exists(exe))
-                                {
-                                    engine.ExecutablePath = exe;
-                                    engine.IsAvailable = true;
-                                    engine.Version = GetExeVersion(exe);
-                                    engine.StatusDescription = $"在注册表发现本机安装版 ({engine.Version})";
-                                    return engine;
-                                }
-                            }
-                        }
-                    }
-                }
-            }
-        }
-        catch
-        {
-            // Unreadable registry keys are ignored
-        }
-
-        return engine;
-    }
-
     public AntigravityEngine DetectManagedEngine()
     {
         var exePath = GetManagedExePath();
@@ -121,7 +58,6 @@ public class EngineService : IDisposable
 
         return new AntigravityEngine
         {
-            Type = EngineType.Managed,
             ExecutablePath = exePath,
             IsAvailable = isAvailable,
             Version = isAvailable ? GetExeVersion(exePath) : string.Empty,
@@ -190,7 +126,7 @@ public class EngineService : IDisposable
         Directory.CreateDirectory(tempDir);
         var destFilePath = Path.Combine(tempDir, $"Antigravity-{manifest.Version}-{CurrentArch}-setup.exe");
 
-        if (File.Exists(destFilePath) && VerifySha512(destFilePath, manifest.Sha512))
+        if (File.Exists(destFilePath) && await Task.Run(() => VerifySha512(destFilePath, manifest.Sha512), cancellationToken))
         {
             progress?.Report(new DownloadProgress(1.0, manifest.Size, manifest.Size));
             return destFilePath;
@@ -220,7 +156,7 @@ public class EngineService : IDisposable
             await fileStream.FlushAsync(cancellationToken);
         }
 
-        if (!string.IsNullOrEmpty(manifest.Sha512) && !VerifySha512(destFilePath, manifest.Sha512))
+        if (!string.IsNullOrEmpty(manifest.Sha512) && !await Task.Run(() => VerifySha512(destFilePath, manifest.Sha512), cancellationToken))
         {
             await TryDeleteFileAsync(destFilePath);
             throw new InvalidOperationException("安装包下载哈希 (SHA512) 校验失败，文件可能已损坏，已自动清理。");
@@ -268,7 +204,7 @@ public class EngineService : IDisposable
     {
         var coreDir = GetManagedCoreDir();
 
-        KillProcessesInDirectory(coreDir);
+        await Task.Run(() => KillProcessesInDirectory(coreDir), cancellationToken);
 
         var uninstallerPath = Path.Combine(coreDir, "Uninstall Antigravity.exe");
         if (File.Exists(uninstallerPath))
@@ -292,15 +228,21 @@ public class EngineService : IDisposable
                     await process.WaitForExitAsync(timeoutCts.Token);
                 }
             }
+            catch (OperationCanceledException) when (cancellationToken.IsCancellationRequested)
+            {
+                throw;
+            }
             catch
             {
                 // Uninstaller failure or timeout; the directory wipe below covers it
             }
         }
 
-        KillProcessesInDirectory(coreDir);
-
-        CleanAntigravityRegistry(coreDir);
+        await Task.Run(() =>
+        {
+            KillProcessesInDirectory(coreDir);
+            CleanAntigravityRegistry(coreDir);
+        }, cancellationToken);
 
         await CleanManagedCoreDirAsync();
     }
@@ -349,29 +291,37 @@ public class EngineService : IDisposable
     public async Task CleanManagedCoreDirAsync()
     {
         var targetDir = GetManagedCoreDir();
-        if (Directory.Exists(targetDir))
+        await Task.Run(async () =>
         {
-            for (int i = 0; i < 5; i++)
+            if (Directory.Exists(targetDir))
             {
-                try
+                for (int i = 0; i < 5; i++)
                 {
-                    Directory.Delete(targetDir, true);
-                    break;
-                }
-                catch
-                {
-                    await Task.Delay(200);
+                    try
+                    {
+                        Directory.Delete(targetDir, true);
+                        break;
+                    }
+                    catch
+                    {
+                        await Task.Delay(200);
+                    }
                 }
             }
-        }
-        Directory.CreateDirectory(targetDir);
+            Directory.CreateDirectory(targetDir);
+        });
     }
 
-    /// <summary>Silently extracts the installer into the core directory, drops app-update.yml, then applies the Mica patch.</summary>
-    public async Task InstallToManagedCoreAsync(string installerPath, CancellationToken cancellationToken = default)
+    /// <summary>Silently extracts the installer into the core directory, drops app-update.yml, then applies the runtime patch off the UI thread.</summary>
+    public async Task InstallToManagedCoreAsync(
+        string installerPath,
+        CancellationToken cancellationToken = default,
+        Action<string>? onStageChanged = null)
     {
         var targetDir = GetManagedCoreDir();
         Directory.CreateDirectory(targetDir);
+
+        onStageChanged?.Invoke("正在静默解压安装程序…");
 
         var psi = new ProcessStartInfo
         {
@@ -382,7 +332,15 @@ public class EngineService : IDisposable
         };
 
         using var process = Process.Start(psi) ?? throw new InvalidOperationException("无法启动安装程序进行静默解包");
-        await process.WaitForExitAsync(cancellationToken);
+        try
+        {
+            await process.WaitForExitAsync(cancellationToken);
+        }
+        catch (OperationCanceledException)
+        {
+            try { if (!process.HasExited) process.Kill(entireProcessTree: true); } catch { }
+            throw;
+        }
 
         var exePath = GetManagedExePath();
         if (!File.Exists(exePath))
@@ -390,17 +348,22 @@ public class EngineService : IDisposable
             throw new InvalidOperationException($"安装未能成功完成，未在目标目录找到 {exePath}。");
         }
 
-        // Removing app-update.yml blocks Electron auto-update
-        var appUpdateYml = Path.Combine(targetDir, "resources", "app-update.yml");
-        if (File.Exists(appUpdateYml))
+        onStageChanged?.Invoke("正在解包核心资源并应用运行时补丁…");
+
+        await Task.Run(() =>
         {
-            try { File.Delete(appUpdateYml); } catch { }
-        }
-        try
-        {
-            PatchService.ApplyPatch(exePath, out _);
-        }
-        catch { }
+            // Removing app-update.yml blocks Electron auto-update
+            var appUpdateYml = Path.Combine(targetDir, "resources", "app-update.yml");
+            if (File.Exists(appUpdateYml))
+            {
+                try { File.Delete(appUpdateYml); } catch { }
+            }
+            try
+            {
+                PatchService.ApplyPatch(exePath, out _);
+            }
+            catch { }
+        }, cancellationToken);
     }
 
     /// <summary>Deletes the file with up to three attempts.</summary>
@@ -450,12 +413,47 @@ public class EngineService : IDisposable
         return string.Equals(actualBase64, expectedBase64, StringComparison.OrdinalIgnoreCase);
     }
 
+    /// <summary>Normalizes version strings (e.g. "v2.38.0.0" -> "2.38.0") for display and comparison.</summary>
+    public static string NormalizeVersion(string? raw)
+    {
+        if (string.IsNullOrWhiteSpace(raw)) return string.Empty;
+        var clean = raw.Trim().TrimStart('v', 'V').Split('+', '-', ' ')[0].Trim();
+        var parts = clean.Split('.', StringSplitOptions.RemoveEmptyEntries);
+        if (parts.Length == 4 && parts[3] == "0")
+        {
+            return $"{parts[0]}.{parts[1]}.{parts[2]}";
+        }
+        return clean;
+    }
+
+    /// <summary>True when <paramref name="remoteVersion"/> is semantically newer than <paramref name="localVersion"/>.</summary>
+    public static bool IsRemoteVersionNewer(string? remoteVersion, string? localVersion)
+    {
+        var rNorm = NormalizeVersion(remoteVersion);
+        if (string.IsNullOrWhiteSpace(rNorm)) return false;
+
+        var lNorm = NormalizeVersion(localVersion);
+        if (string.IsNullOrWhiteSpace(lNorm) || string.Equals(lNorm, "Unknown", StringComparison.OrdinalIgnoreCase))
+            return true;
+
+        if (Version.TryParse(rNorm, out var rVer) && Version.TryParse(lNorm, out var lVer))
+        {
+            static Version ToFourPart(Version v) =>
+                new(Math.Max(0, v.Major), Math.Max(0, v.Minor), Math.Max(0, v.Build), Math.Max(0, v.Revision));
+            return ToFourPart(rVer) > ToFourPart(lVer);
+        }
+
+        return !string.Equals(rNorm, lNorm, StringComparison.OrdinalIgnoreCase);
+    }
+
     private static string GetExeVersion(string filePath)
     {
         try
         {
             var info = FileVersionInfo.GetVersionInfo(filePath);
-            return info.FileVersion ?? info.ProductVersion ?? "Unknown";
+            var raw = !string.IsNullOrWhiteSpace(info.ProductVersion) ? info.ProductVersion : info.FileVersion;
+            var normalized = NormalizeVersion(raw);
+            return string.IsNullOrWhiteSpace(normalized) ? "Unknown" : normalized;
         }
         catch
         {

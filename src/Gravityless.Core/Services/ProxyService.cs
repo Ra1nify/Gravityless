@@ -136,53 +136,7 @@ public class ProxyService
 
         try
         {
-            var handler = new SocketsHttpHandler
-            {
-                ConnectTimeout = TimeSpan.FromSeconds(6)
-            };
-
-            if (config.Mode == ProxyMode.Manual)
-            {
-                var proxyUri = $"{config.Protocol.ToString().ToLower()}://{config.Host}:{config.Port}";
-                var webProxy = new WebProxy(proxyUri);
-                if (!string.IsNullOrEmpty(config.Username))
-                {
-                    webProxy.Credentials = new NetworkCredential(config.Username, config.Password);
-                }
-                handler.Proxy = webProxy;
-                handler.UseProxy = true;
-            }
-            else if (config.Mode == ProxyMode.Direct)
-            {
-                handler.UseProxy = false;
-            }
-            else
-            {
-                // System proxy: inspect WinINet registry for explicit endpoint and apply credentials
-                var sys = GetSystemProxyDetails();
-                if (sys.Enabled && !string.IsNullOrWhiteSpace(sys.Host) && sys.Port > 0)
-                {
-                    var proxyUri = $"{sys.Protocol.ToString().ToLowerInvariant()}://{sys.Host}:{sys.Port}";
-                    var webProxy = new WebProxy(proxyUri);
-                    if (!string.IsNullOrEmpty(config.Username))
-                    {
-                        webProxy.Credentials = new NetworkCredential(config.Username, config.Password);
-                    }
-                    handler.Proxy = webProxy;
-                    handler.UseProxy = true;
-                }
-                else
-                {
-                    handler.UseProxy = true;
-                    if (!string.IsNullOrEmpty(config.Username))
-                    {
-                        handler.DefaultProxyCredentials = new NetworkCredential(config.Username, config.Password);
-                    }
-                }
-            }
-
-            // Built per probe so each run uses its own proxy handler; disposed below.
-            using var client = new HttpClient(handler) { Timeout = TimeSpan.FromSeconds(8) };
+            using var client = ProxyHttpClientFactory.Create(config, TimeSpan.FromSeconds(8), TimeSpan.FromSeconds(6));
 
             // Egress IP and country from the Cloudflare trace endpoint
             try

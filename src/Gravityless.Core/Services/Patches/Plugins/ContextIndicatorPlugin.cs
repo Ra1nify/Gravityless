@@ -23,45 +23,12 @@ module.exports = {
         const isHubUrl = ctx.utils.isHubUrl;
 
         function buildWidgetCss(isLight, accentHex, accentInteraction, noiseAlpha, noiseFreq, noiseTint, noiseBase) {
-            const STOCK_BLUE = '#4285f4';
-            const useSystemAccent = !(accentInteraction === false || accentInteraction === 'false');
-            const accentSrc = useSystemAccent ? (accentHex || STOCK_BLUE) : STOCK_BLUE;
-            const accentRaw = String(accentSrc).trim().replace('#', '');
-            let ar = 66, ag = 133, ab = 244;
-            if (accentRaw.length === 6 || accentRaw.length === 8) {
-                const hex = accentRaw.length === 8 ? accentRaw.slice(2) : accentRaw;
-                const r = parseInt(hex.slice(0, 2), 16);
-                const g = parseInt(hex.slice(2, 4), 16);
-                const b = parseInt(hex.slice(4, 6), 16);
-                if (!isNaN(r) && !isNaN(g) && !isNaN(b)) { ar = r; ag = g; ab = b; }
-            }
-            const lum = 0.299 * ar + 0.587 * ag + 0.114 * ab;
-            const desat = (v) => Math.round(lum + (v - lum) * 0.45);
-            const cr = desat(ar), cg = desat(ag), cb = desat(ab);
-
-            const nA = Math.max(0, Math.min(1, Number(noiseAlpha) || 0));
-            const nF = Math.max(0.5, Math.min(2.0, Number(noiseFreq) || 0.85));
-            const nT = Math.max(0, Math.min(1, Number(noiseTint) || 0));
-            const nB = Math.max(0, Math.min(1, Number(noiseBase) || 0));
-            const mixWith = isLight ? 255 : 0;
-            const mixCh = (c) => Math.round(mixWith + (c - mixWith) * nT);
-            const tintR = mixCh(cr) / 255, tintG = mixCh(cg) / 255, tintB = mixCh(cb) / 255;
-
-            const coarseFreq = (nF * 0.82).toFixed(3);
-            const fineFreq = (nF * 1.55).toFixed(3);
-            const coarseA = (nA * 0.62).toFixed(3);
-            const fineA = (nA * 0.28).toFixed(3);
-            const noiseSvg = (freq, noiseOp) =>
-                'url("data:image/svg+xml;utf8,<svg xmlns=\'http://www.w3.org/2000/svg\' width=\'140\' height=\'140\'>'
-                + '<filter id=\'n\'><feTurbulence type=\'fractalNoise\' baseFrequency=\'' + freq + '\' numOctaves=\'3\' stitchTiles=\'stitch\'/>'
-                + '<feColorMatrix type=\'matrix\' values=\'0 0 0 0 ' + tintR.toFixed(3) + '  0 0 0 0 ' + tintG.toFixed(3)
-                + '  0 0 0 0 ' + tintB.toFixed(3) + '  0 0 0 ' + noiseOp + ' 0\'/></filter>'
-                + '<rect width=\'140\' height=\'140\' filter=\'url(%23n)\'/></svg>")';
-
+            const tv = ctx.utils.computeThemeVisuals(isLight, accentHex, accentInteraction, noiseAlpha, noiseFreq, noiseTint, noiseBase);
+            const { nB, mixR, mixG, mixB } = tv;
             const flyoutBgColor = isLight
-                ? (nB > 0 ? ('rgba(' + mixCh(cr) + ', ' + mixCh(cg) + ', ' + mixCh(cb) + ', ' + Math.max(0.86, nB).toFixed(3) + ')') : 'rgba(252, 252, 252, 0.94)')
-                : (nB > 0 ? ('rgba(' + mixCh(cr) + ', ' + mixCh(cg) + ', ' + mixCh(cb) + ', ' + Math.max(0.82, nB).toFixed(3) + ')') : 'rgba(32, 32, 32, 0.92)');
-            const flyoutBgImage = (nA > 0 && nB > 0) ? (noiseSvg(coarseFreq, coarseA) + ', ' + noiseSvg(fineFreq, fineA)) : 'none';
+                ? (nB > 0 ? ('rgba(' + mixR + ', ' + mixG + ', ' + mixB + ', ' + Math.max(0.86, nB).toFixed(3) + ')') : 'rgba(252, 252, 252, 0.94)')
+                : (nB > 0 ? ('rgba(' + mixR + ', ' + mixG + ', ' + mixB + ', ' + Math.max(0.82, nB).toFixed(3) + ')') : 'rgba(32, 32, 32, 0.92)');
+            const flyoutBgImage = tv.bgNoiseImage;
 
             const fgPrimary = isLight ? 'rgba(0, 0, 0, 0.8956)' : '#FFFFFF';
             const fgSecondary = isLight ? 'rgba(0, 0, 0, 0.6063)' : 'rgba(255, 255, 255, 0.786)';

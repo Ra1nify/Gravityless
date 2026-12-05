@@ -1646,5 +1646,12 @@
   "when working": "when working",
   "within it.": "within it.",
   "• Aggregate cost across all subagents": "• Aggregate cost across all subagents",
-  "• Includes nested subagent costs": "• Includes nested subagent costs"
+  "• Includes nested subagent costs": "• Includes nested subagent costs",
+  "Application Menu": "Application Menu",
+  "Message subagent, @ to mention": "Message subagent, @ to mention",
+  "Message subagent, @ to mention, / for actions": "Message subagent, @ to mention, / for actions",
+  "Start paid Pro for Argon & Neon": "Start paid Pro for Argon & Neon",
+  "Upgrade to AI Ultra": "Upgrade to AI Ultra",
+  "Higher limits on AI Ultra": "Higher limits on AI Ultra",
+  "Review in Hub": "Review in Hub"
 }

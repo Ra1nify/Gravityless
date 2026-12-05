@@ -297,8 +297,8 @@ public class ProjectService
     public string GetProjectSummaryDbPath(string projectId) => Path.Combine(GetProjectMemoryDir(projectId), "conversation_summaries.db");
     public string GetProjectSummariesPbPath(string projectId) => Path.Combine(GetProjectMemoryDir(projectId), "agyhub_summaries_proto.pb");
 
+    public const int CurrentSearchSchemaVersion = 3;
     public static readonly string[] SqliteSiblingSuffixes = [ "-wal", "-shm", "-journal" ];
-    public static readonly byte[] SqliteHeader = "SQLite format 3\0"u8.ToArray();
 
     public static void DeleteSqliteSiblings(string dbPath)
     {
@@ -369,7 +369,7 @@ public class ProjectService
             CREATE TABLE IF NOT EXISTS search_schema_version (
                 version INTEGER PRIMARY KEY
             );
-            INSERT OR REPLACE INTO search_schema_version (version) VALUES (1);
+            INSERT OR REPLACE INTO search_schema_version (version) VALUES (3);
 
             CREATE TABLE IF NOT EXISTS `conversation_summaries` (
                 `conversation_id` text,
@@ -498,6 +498,16 @@ public class ProjectService
                 `parent_id` TEXT NOT NULL
             ) WITHOUT ROWID;";
         parentsCmd.ExecuteNonQuery();
+
+        using var schemaCmd = conn.CreateCommand();
+        schemaCmd.Transaction = tx;
+        schemaCmd.CommandText = $@"
+            CREATE TABLE IF NOT EXISTS `search_schema_version` (
+                `version` INTEGER PRIMARY KEY
+            );
+            DELETE FROM `search_schema_version` WHERE `version` < {CurrentSearchSchemaVersion};
+            INSERT OR IGNORE INTO `search_schema_version` (`version`) VALUES ({CurrentSearchSchemaVersion});";
+        schemaCmd.ExecuteNonQuery();
     }
 
     /// <summary>Consistent snapshot copy through the SQLite online backup API (never a raw File.Copy of a live DB).</summary>
@@ -715,26 +725,6 @@ public class ProjectService
         return Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.UserProfile), ".gemini");
     }
 
-    public ProjectProfile CreateProject(string name, string folderPath)
-    {
-        var proj = new ProjectProfile
-        {
-            Name = name,
-            Path = folderPath
-        };
-
-        var memDir = GetProjectMemoryDir(proj.Id);
-        Directory.CreateDirectory(GetProjectBrainDir(proj.Id));
-        Directory.CreateDirectory(GetProjectConversationsDir(proj.Id));
-
-        // Seed an empty-schema conversation_summaries.db from the host stock database.
-        InitSummaryDb(proj.Id);
-
-        _projects.Add(proj);
-        SaveProjects();
-        return proj;
-    }
-
     public void RegisterProject(ProjectProfile profile)
     {
         if (profile == null) return;
@@ -834,7 +824,7 @@ public class ProjectService
         {
             if (Directory.Exists(srcMem))
             {
-                CopyDirectory(srcMem, destMem);
+                JunctionService.CopyDirectory(srcMem, destMem);
             }
             else
             {
@@ -910,7 +900,7 @@ public class ProjectService
     /// These records make the reconciler re-register a deleted project on the next start, so
     /// they must go together with the project record. Returns how many files were removed.
     /// </summary>
-    public int RemoveInstanceWorkspaceRecords(string projectId)
+    private int RemoveInstanceWorkspaceRecords(string projectId)
     {
         if (string.IsNullOrWhiteSpace(projectId)) return 0;
 
@@ -957,56 +947,6 @@ public class ProjectService
         catch { }
 
         return removed;
-    }
-
-    /// <summary>
-    /// Lists memory-store directories that no project record refers to. These accumulate when
-    /// a delete removed the record but failed to remove the files.
-    /// </summary>
-    public List<string> GetOrphanProjectDirs()
-    {
-        var result = new List<string>();
-        try
-        {
-            if (!Directory.Exists(_projectsStorageDir)) return result;
-
-            var live = _projects.Select(p => p.Id).ToHashSet(StringComparer.OrdinalIgnoreCase);
-            foreach (var dir in Directory.GetDirectories(_projectsStorageDir))
-            {
-                var name = Path.GetFileName(dir);
-                if (!live.Contains(name))
-                {
-                    result.Add(dir);
-                }
-            }
-        }
-        catch { }
-
-        return result;
-    }
-
-    /// <summary>
-    /// Removes orphan directories. Returns how many were removed and how many refused.
-    /// A directory that is still mounted by a running instance fails and is reported.
-    /// </summary>
-    public (int Removed, int Failed) CleanOrphanProjectDirs()
-    {
-        int removed = 0, failed = 0;
-        foreach (var dir in GetOrphanProjectDirs())
-        {
-            try
-            {
-                // Drop the sandbox record first, otherwise the next startup restores the project.
-                RemoveInstanceWorkspaceRecords(Path.GetFileName(dir));
-                Directory.Delete(dir, true);
-                removed++;
-            }
-            catch
-            {
-                failed++;
-            }
-        }
-        return (removed, failed);
     }
 
     public void RefreshProjectMemoryStats(ProjectProfile proj)
@@ -1097,12 +1037,6 @@ public class ProjectService
         {
             return null;
         }
-    }
-
-    public bool ImportStockProjectsAndMemories(out int importedCount, out string message)
-    {
-        var hostGemini = GetRealHostGeminiDir();
-        return ImportFromGeminiDir(hostGemini, out importedCount, out _, out message);
     }
 
     public bool ImportFromGeminiDir(string sourcePath, out int importedCount, out int convosCount, out string message)
@@ -1312,11 +1246,11 @@ public class ProjectService
 
                 if (Directory.Exists(oldBrain))
                 {
-                    try { CopyDirectory(oldBrain, newBrain); } catch { }
+                    try { JunctionService.CopyDirectory(oldBrain, newBrain); } catch { }
                 }
                 if (Directory.Exists(oldConvos))
                 {
-                    try { CopyDirectory(oldConvos, newConvos); } catch { }
+                    try { JunctionService.CopyDirectory(oldConvos, newConvos); } catch { }
                 }
                 if (File.Exists(oldDb) && !File.Exists(newDb))
                 {
@@ -1340,7 +1274,7 @@ public class ProjectService
                 var destBrainCid = Path.Combine(targetBrain, cid);
                 if (Directory.Exists(srcBrainCid) && !Directory.Exists(destBrainCid))
                 {
-                    try { CopyDirectory(srcBrainCid, destBrainCid); } catch { }
+                    try { JunctionService.CopyDirectory(srcBrainCid, destBrainCid); } catch { }
                 }
 
                 var srcConvoFile = Path.Combine(convosDir, $"{cid}.db");
@@ -1633,7 +1567,7 @@ public class ProjectService
                 var dirName = Path.GetFileName(dir);
                 if (dirName.Equals(".system_generated", StringComparison.OrdinalIgnoreCase)) continue;
                 var destSubDir = Path.Combine(destBrainDir, dirName);
-                CopyDirectory(dir, destSubDir);
+                JunctionService.CopyDirectory(dir, destSubDir);
             }
         }
         catch { }
@@ -1765,10 +1699,11 @@ public class ProjectService
                 {
                     using var ftsCmd = conn.CreateCommand();
                     ftsCmd.Transaction = tx;
-                    ftsCmd.CommandText = "INSERT INTO conversations_fts (conversation_id, title, preview) VALUES (@id, @title, @preview)";
+                    ftsCmd.CommandText = "INSERT INTO conversations_fts (conversation_id, title, workspace, project) VALUES (@id, @title, @uris, @proj)";
                     ftsCmd.Parameters.AddWithValue("@id", newConversationId);
                     ftsCmd.Parameters.AddWithValue("@title", newTitle);
-                    ftsCmd.Parameters.AddWithValue("@preview", lastPreview);
+                    ftsCmd.Parameters.AddWithValue("@uris", workspaceUris);
+                    ftsCmd.Parameters.AddWithValue("@proj", projIdVal ?? projectId);
                     ftsCmd.ExecuteNonQuery();
                 }
                 catch { }
@@ -2570,25 +2505,5 @@ public class ProjectService
     public void NotifyProjectStateChanged(ProjectProfile proj)
     {
         ProjectStateChanged?.Invoke(proj);
-    }
-
-    private static void CopyDirectory(string sourceDir, string destinationDir)
-    {
-        var dir = new DirectoryInfo(sourceDir);
-        if (!dir.Exists) return;
-
-        Directory.CreateDirectory(destinationDir);
-
-        foreach (var file in dir.GetFiles())
-        {
-            var targetFilePath = Path.Combine(destinationDir, file.Name);
-            file.CopyTo(targetFilePath, true);
-        }
-
-        foreach (var subDir in dir.GetDirectories())
-        {
-            var newDestinationDir = Path.Combine(destinationDir, subDir.Name);
-            CopyDirectory(subDir.FullName, newDestinationDir);
-        }
     }
 }

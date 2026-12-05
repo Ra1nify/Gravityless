@@ -49,16 +49,25 @@ public partial class ModernDialogWindow : FluentWindow
         if (isDestructive)
         {
             PrimaryBtn.Appearance = ControlAppearance.Danger;
+            PrimaryBtn.IsDefault = false;
+        }
+        else
+        {
+            PrimaryBtn.IsDefault = true;
         }
 
         if (!string.IsNullOrEmpty(secondaryText))
         {
             SecondaryBtn.Content = secondaryText;
             SecondaryBtn.Visibility = Visibility.Visible;
+            SecondaryBtn.IsCancel = true;
+            PrimaryBtn.IsCancel = false;
         }
         else
         {
             SecondaryBtn.Visibility = Visibility.Collapsed;
+            SecondaryBtn.IsCancel = false;
+            PrimaryBtn.IsCancel = true;
         }
 
         if (!string.IsNullOrEmpty(tertiaryText))

@@ -149,15 +149,6 @@ public class GravitylessDaemon : IDisposable
                     await HandleSseConnection(context);
                     break;
 
-                case "/api/v1/locale.json":
-                    await ServeLocaleJson(context);
-                    break;
-
-                case "/api/v1/heartbeat":
-                    res.StatusCode = 200;
-                    await RespondString(res, "{\"status\":\"ok\"}", "application/json");
-                    break;
-
                 default:
                     res.StatusCode = 404;
                     res.Close();
@@ -171,42 +162,14 @@ public class GravitylessDaemon : IDisposable
         }
     }
 
-    private async Task ServeLocaleJson(HttpListenerContext context)
+    private string BuildThemePayloadJson(string? accentOverride = null)
     {
-        var req = context.Request;
-        var res = context.Response;
-        var lang = req.QueryString["lang"] ?? Language ?? "zh-CN";
-
-        var cleanLang = System.Text.RegularExpressions.Regex.Replace(lang, @"[^a-zA-Z0-9_\-]", "");
-        if (string.IsNullOrEmpty(cleanLang)) cleanLang = "zh-CN";
-
-        var localesDir = Path.Combine(_baseDir, "locales");
-        if (!Directory.Exists(localesDir)) localesDir = Path.Combine(_baseDir, "data", "locales");
-        var filePath = Path.Combine(localesDir, $"{cleanLang}.json");
-
-        if (File.Exists(filePath))
-        {
-            var json = await File.ReadAllTextAsync(filePath, Encoding.UTF8);
-            res.Headers.Add("Cache-Control", "no-cache, no-store, must-revalidate");
-            await RespondString(res, json, "application/json");
-        }
-        else
-        {
-            res.StatusCode = 404;
-            await RespondString(res, "{}", "application/json");
-        }
-    }
-
-    private async Task ServeThemeJson(HttpListenerResponse res)
-    {
-        var alpha = Math.Clamp(MicaOpacity, 0.00, 1.00);
-        var popupAlpha = Math.Clamp(PopupOpacity, 0.05, 1.00);
         var data = new
         {
             material = MicaMaterial,
-            opacity = alpha,
-            popupOpacity = popupAlpha,
-            accent = AccentColor,
+            opacity = Math.Clamp(MicaOpacity, 0.00, 1.00),
+            popupOpacity = Math.Clamp(PopupOpacity, 0.05, 1.00),
+            accent = accentOverride ?? AccentColor,
             theme = ResolveEffectiveTheme(),
             accentInteraction = AccentInteraction,
             contextIndicator = ContextIndicatorEnabled,
@@ -216,7 +179,12 @@ public class GravitylessDaemon : IDisposable
             noiseTintRatio = Math.Clamp(NoiseTintRatio, 0.0, 1.0),
             noiseBaseAlpha = Math.Clamp(NoiseBaseAlpha, 0.0, 1.0)
         };
-        var json = JsonSerializer.Serialize(data);
+        return JsonSerializer.Serialize(data);
+    }
+
+    private async Task ServeThemeJson(HttpListenerResponse res)
+    {
+        var json = BuildThemePayloadJson();
         res.Headers.Add("Cache-Control", "no-cache, no-store, must-revalidate");
         await RespondString(res, json, "application/json");
     }
@@ -443,20 +411,7 @@ public class GravitylessDaemon : IDisposable
 
     private void BroadcastThemeReload(string? accentOverride = null)
     {
-        BroadcastEvent("theme_reload", JsonSerializer.Serialize(new
-        {
-            material = MicaMaterial,
-            opacity = MicaOpacity,
-            popupOpacity = PopupOpacity,
-            accent = accentOverride ?? AccentColor,
-            accentInteraction = AccentInteraction,
-            contextIndicator = ContextIndicatorEnabled,
-            rendererTranslation = RendererTranslationEnabled,
-            noiseAlpha = Math.Clamp(NoiseAlpha, 0.0, 1.0),
-            noiseFrequency = Math.Clamp(NoiseFrequency, 0.5, 2.0),
-            noiseTintRatio = Math.Clamp(NoiseTintRatio, 0.0, 1.0),
-            noiseBaseAlpha = Math.Clamp(NoiseBaseAlpha, 0.0, 1.0)
-        }));
+        BroadcastEvent("theme_reload", BuildThemePayloadJson(accentOverride));
     }
 
     public void UpdateTheme(double opacity, double? popupOpacity = null, string? accent = null)
@@ -467,6 +422,7 @@ public class GravitylessDaemon : IDisposable
     public void UpdateLanguage(string lang)
     {
         Language = lang;
+        SaveThemeConfig();
         BroadcastEvent("i18n_reload", lang);
     }
 

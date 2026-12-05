@@ -18,9 +18,6 @@ public static class DiagLog
     private static readonly string LogPath = ResolveLogPath();
     private const long MaxBytes = 2 * 1024 * 1024;
 
-    /// <summary>True to write trace entries. Off unless explicitly enabled.</summary>
-    public static bool Verbose { get; set; }
-
     private static string ResolveLogPath()
     {
         try
@@ -42,13 +39,6 @@ public static class DiagLog
     {
         if (ex == null) return;
         Write(context, $"{ex.GetType().Name}: {ex.Message}");
-    }
-
-    /// <summary>Records a plain note. Only written when <see cref="Verbose"/> is set.</summary>
-    public static void Trace(string context, string message)
-    {
-        if (!Verbose) return;
-        Write(context, message);
     }
 
     private static void Write(string context, string message)

@@ -196,32 +196,7 @@ public class AppUpdateService
     }
 
     /// <summary><c>x64</c> or <c>arm64</c>, matching the manifest's asset names.</summary>
-    public static string CurrentArch() => RuntimeInformation.ProcessArchitecture switch
-    {
-        Architecture.Arm64 => "arm64",
-        _ => "x64",
-    };
-
-    /// <summary>Fetches a changelog document, following the link in the manifest.</summary>
-    public async Task<AppChangelog?> FetchChangelogAsync(
-        AppUpdateInfo info,
-        CancellationToken cancellationToken = default)
-    {
-        var url = string.IsNullOrWhiteSpace(info.LatestChangelog) ? info.ChangelogUrl : info.LatestChangelog;
-        if (string.IsNullOrWhiteSpace(url)) return null;
-
-        try
-        {
-            using var client = CreateClient();
-            var body = await client.GetStringAsync(url, cancellationToken).ConfigureAwait(false);
-            return JsonSerializer.Deserialize<AppChangelog>(body, JsonOptions);
-        }
-        catch
-        {
-            // A missing changelog must not block the update itself.
-            return null;
-        }
-    }
+    public static string CurrentArch() => EngineService.CurrentArch;
 
     private static AppUpdateResult Fail(AppUpdateFailure failure, string error) => new()
     {

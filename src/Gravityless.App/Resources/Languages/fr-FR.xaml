@@ -168,6 +168,7 @@
     <sys:String x:Key="AccountDetails_HardwareCapFormat">Plafond modèle {0}</sys:String>
     <sys:String x:Key="AccountDetails_CheckpointerCapFormat">Point de contrôle {0}</sys:String>
     <sys:String x:Key="AccountDetails_OutputCapFormat">Sortie {0}</sys:String>
+    <sys:String x:Key="AccountDetails_ThinkingDiffPrefix">Différence de réflexion</sys:String>
     <sys:String x:Key="AccountDetails_ModelDisabledBadge">Verrouillé</sys:String>
 
     <!-- Appearance View -->

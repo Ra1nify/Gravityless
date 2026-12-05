@@ -22,14 +22,6 @@ public class AppUpdateInfo
     /// <summary>Per-architecture download entries.</summary>
     [JsonPropertyName("assets")]
     public List<AppUpdateAsset> Assets { get; set; } = [];
-
-    /// <summary>Changelog for this version.</summary>
-    [JsonPropertyName("changelog_url")]
-    public string ChangelogUrl { get; set; } = string.Empty;
-
-    /// <summary>Same document as <see cref="ChangelogUrl"/>; preferred when present.</summary>
-    [JsonPropertyName("latest_changelog")]
-    public string? LatestChangelog { get; set; }
 }
 
 /// <summary>One downloadable installer.</summary>
@@ -44,53 +36,6 @@ public class AppUpdateAsset
 
     [JsonPropertyName("size")]
     public long Size { get; set; }
-}
-
-/// <summary>
-/// A single release's changes, forming a doubly linked list across versions.
-///
-/// The link is <c>null</c> at both ends. Clients walk it to page through history instead of
-/// fetching every changelog up front.
-/// </summary>
-public class AppChangelog
-{
-    [JsonPropertyName("version_code")]
-    public long VersionCode { get; set; }
-
-    [JsonPropertyName("version")]
-    public string Version { get; set; } = string.Empty;
-
-    /// <summary>Release date, <c>YYYY-MM-DD</c>.</summary>
-    [JsonPropertyName("date")]
-    public string Date { get; set; } = string.Empty;
-
-    /// <summary>Absolute URL of the previous version, or null for the earliest release.</summary>
-    [JsonPropertyName("previous_changelog")]
-    public string? PreviousChangelog { get; set; }
-
-    /// <summary>Absolute URL of the next version, or null for the newest release.</summary>
-    [JsonPropertyName("next_changelog")]
-    public string? NextChangelog { get; set; }
-
-    [JsonPropertyName("entries")]
-    public List<AppChangelogEntry> Entries { get; set; } = [];
-}
-
-/// <summary>One change line.</summary>
-public class AppChangelogEntry
-{
-    /// <summary>Commit type prefix, e.g. <c>feat</c>, <c>fix</c>. Empty when unsorted.</summary>
-    [JsonPropertyName("type")]
-    public string Type { get; set; } = string.Empty;
-
-    [JsonPropertyName("title")]
-    public string Title { get; set; } = string.Empty;
-
-    [JsonPropertyName("body")]
-    public string Body { get; set; } = string.Empty;
-
-    [JsonPropertyName("hash")]
-    public string Hash { get; set; } = string.Empty;
 }
 
 /// <summary>

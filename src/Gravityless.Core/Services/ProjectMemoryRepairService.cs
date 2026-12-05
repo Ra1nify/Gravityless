@@ -345,6 +345,7 @@ public class ProjectMemoryRepairService
         {
             using var conn = new SqliteConnection($"Data Source={db}");
             conn.Open();
+            ProjectService.EnsureSummarySchema(conn);
             using var cmd = conn.CreateCommand();
 
             var status = hasCheckpoint ? "" : "RECOVERED";
@@ -368,9 +369,16 @@ public class ProjectMemoryRepairService
 
             try
             {
+                using (var delFtsCmd = conn.CreateCommand())
+                {
+                    delFtsCmd.CommandText = "DELETE FROM conversations_fts WHERE conversation_id = @cid;";
+                    delFtsCmd.Parameters.AddWithValue("@cid", conversationId);
+                    delFtsCmd.ExecuteNonQuery();
+                }
+
                 using var ftsCmd = conn.CreateCommand();
                 ftsCmd.CommandText = @"
-                    INSERT OR REPLACE INTO conversations_fts 
+                    INSERT INTO conversations_fts
                         (conversation_id, title, workspace, project)
                     VALUES (@cid, @title, @uris, @proj)";
                 ftsCmd.Parameters.AddWithValue("@cid", conversationId);
