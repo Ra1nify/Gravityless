@@ -299,7 +299,8 @@ public class AccountPoolService
     public const string StandaloneOAuthTokenFileName = "jetski-standalone-oauth-token";
     public const string KeyringUnavailableMarkerFileName = "antigravity-keyring-unavailable";
 
-    private const string FallbackAntigravityVersion = "2.38.0";
+    private const string FallbackAntigravityVersion = "2.39.0";
+    private static readonly object OAuthClientFileLock = new();
     public static string DefaultUserAgent => FormatAntigravityHubUserAgent(ResolveAntigravityVersion(null));
 
     /// <summary>
@@ -426,46 +427,50 @@ public class AccountPoolService
 
     public static void SaveOAuthClient(OAuthClientConfig config, string? baseDir = null)
     {
-        try
+        lock (OAuthClientFileLock)
         {
-            var root = baseDir ?? AppDomain.CurrentDomain.BaseDirectory;
-            var dataDir = Path.Combine(root, "data");
-            Directory.CreateDirectory(dataDir);
-
-            var (_, existingVerified) = LoadOAuthClientCache(baseDir);
-            if (config.Verified && !string.IsNullOrEmpty(config.ClientId) && !string.IsNullOrEmpty(config.ClientSecret))
+            try
             {
-                existingVerified.RemoveAll(c => string.Equals(c.ClientId, config.ClientId, StringComparison.Ordinal));
-                existingVerified.Insert(0, config);
-            }
+                var root = baseDir ?? AppDomain.CurrentDomain.BaseDirectory;
+                var dataDir = Path.Combine(root, "data");
+                Directory.CreateDirectory(dataDir);
 
-            var verifiedArray = new JsonArray();
-            foreach (var vc in existingVerified)
-            {
-                verifiedArray.Add(new JsonObject
+                var (_, existingVerified) = LoadOAuthClientCache(baseDir);
+                if (config.Verified && !string.IsNullOrEmpty(config.ClientId) && !string.IsNullOrEmpty(config.ClientSecret))
                 {
-                    ["client_id"] = vc.ClientId,
-                    ["client_secret"] = vc.ClientSecret,
-                    ["extracted_at"] = vc.ExtractedAt.ToString("o")
-                });
+                    existingVerified.RemoveAll(c => string.Equals(c.ClientId, config.ClientId, StringComparison.Ordinal));
+                    existingVerified.Insert(0, config);
+                }
+
+                var verifiedArray = new JsonArray();
+                foreach (var vc in existingVerified)
+                {
+                    verifiedArray.Add(new JsonObject
+                    {
+                        ["client_id"] = vc.ClientId,
+                        ["client_secret"] = vc.ClientSecret,
+                        ["extracted_at"] = vc.ExtractedAt.ToString("o")
+                    });
+                }
+
+                var node = new JsonObject
+                {
+                    ["client_id"] = config.ClientId,
+                    ["client_secret"] = config.ClientSecret,
+                    ["verified"] = config.Verified,
+                    ["extracted_at"] = config.ExtractedAt.ToString("o"),
+                    ["verified_clients"] = verifiedArray
+                };
+
+                var targetPath = Path.Combine(dataDir, "oauth_client.json");
+                var tempPath = targetPath + ".tmp";
+                File.WriteAllText(tempPath, node.ToJsonString(new JsonSerializerOptions { WriteIndented = true }));
+                File.Move(tempPath, targetPath, overwrite: true);
             }
-
-            var node = new JsonObject
+            catch (Exception ex)
             {
-                ["client_id"] = config.ClientId,
-                ["client_secret"] = config.ClientSecret,
-                ["verified"] = config.Verified,
-                ["extracted_at"] = config.ExtractedAt.ToString("o"),
-                ["verified_clients"] = verifiedArray
-            };
-
-            File.WriteAllText(
-                Path.Combine(dataDir, "oauth_client.json"),
-                node.ToJsonString(new JsonSerializerOptions { WriteIndented = true }));
-        }
-        catch (Exception ex)
-        {
-            DiagLog.Swallowed("account.oauth-client-save", ex);
+                DiagLog.Swallowed("account.oauth-client-save", ex);
+            }
         }
     }
 
@@ -1080,9 +1085,20 @@ public class AccountPoolService
                     }
                 }
             }
-            else if (assistInfo.UsesGcpTos == false)
+            else if (assistInfo.UsesGcpTos == false
+                || (acc.UsesGcpTos && (!string.IsNullOrEmpty(assistInfo.ProjectId) || !string.IsNullOrEmpty(assistInfo.TierId))))
             {
+                // Clear stale flag when loadCodeAssist omits false under proto3 omitempty.
                 acc.UsesGcpTos = false;
+                if (!string.Equals(activeBaseUrl, DailyCloudCodeBaseUrl, StringComparison.OrdinalIgnoreCase))
+                {
+                    activeBaseUrl = DailyCloudCodeBaseUrl;
+                    var dailyAssist = await DiscoverCloudCodeInfoAsync(client, activeBaseUrl, accessToken, cancellationToken);
+                    if (!string.IsNullOrEmpty(dailyAssist.ProjectId) || !string.IsNullOrEmpty(dailyAssist.TierId))
+                    {
+                        assistInfo = dailyAssist;
+                    }
+                }
             }
 
             var (success, statusCode, body, errDetail, parsed, usedBaseUrl) = await QueryQuotaFromBaseUrlAsync(
