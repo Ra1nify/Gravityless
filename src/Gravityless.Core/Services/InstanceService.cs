@@ -456,6 +456,7 @@ public class InstanceService
                     errorMessage = "账号凭证格式无效，已取消启动（请重新捕获该账号）";
                     return false;
                 }
+                CredentialManager.DeleteCredential(CredentialManager.UnifiedTarget);
             }
             finally
             {
@@ -499,7 +500,7 @@ public class InstanceService
         psi.EnvironmentVariables["GRAVITYLESS_MICA_MATERIAL"] = _daemon.MicaMaterial;
         psi.EnvironmentVariables["GRAVITYLESS_MICA_OPACITY"] = _daemon.MicaOpacity.ToString("F2", System.Globalization.CultureInfo.InvariantCulture);
         psi.EnvironmentVariables["GRAVITYLESS_LOCALE"] = _daemon.Language;
-        psi.EnvironmentVariables["GRAVITYLESS_CONTEXT_INDICATOR"] = _daemon.ContextIndicatorEnabled ? "1" : "0";
+        psi.EnvironmentVariables["GRAVITYLESS_CONTEXT_WINDOW_EXTEND"] = _daemon.ContextWindowExtendEnabled ? "1" : "0";
         psi.EnvironmentVariables["GRAVITYLESS_RENDERER_I18N"] = _daemon.RendererTranslationEnabled ? "1" : "0";
         psi.EnvironmentVariables["GRAVITYLESS_SUPPRESS_STOCK_POPUPS"] = _daemon.SuppressStockPopups ? "1" : "0";
         psi.EnvironmentVariables["GRAVITYLESS_ALLOW_PROTOCOL"] = _daemon.AllowProtocolRegistration ? "1" : "0";

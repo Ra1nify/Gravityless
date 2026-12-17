@@ -679,8 +679,8 @@
     <sys:String x:Key="Accounts_VerifyEmailMismatch">l'identifiant appartient à un autre compte</sys:String>
     <sys:String x:Key="Appearance_BehaviorCardTitle">Comportement et intégration</sys:String>
     <sys:String x:Key="Appearance_BehaviorCardDesc">Contrôler les extensions injectées et les hooks de bac à sable Antigravity.</sys:String>
-    <sys:String x:Key="Appearance_ContextIndicatorTitle">Indicateur de fenêtre de contexte</sys:String>
-    <sys:String x:Key="Appearance_ContextIndicatorDesc">Afficher l’anneau d’utilisation du contexte à côté du sélecteur de modèle.</sys:String>
+    <sys:String x:Key="Appearance_ContextWindowExtendTitle">Context Window Extend</sys:String>
+    <sys:String x:Key="Appearance_ContextWindowExtendDesc">Ajouter le détail des jetons, l’usage réel et les paramètres du modèle au panneau contextuel.</sys:String>
     <sys:String x:Key="Appearance_RendererI18nTitle">Traduire l’interface Antigravity</sys:String>
     <sys:String x:Key="Appearance_RendererI18nDesc">Appliquer la langue choisie aux menus et à l’interface Antigravity.</sys:String>
     <sys:String x:Key="Appearance_SuppressPopupsTitle">Masquer la mise à jour et l’assistant natifs</sys:String>

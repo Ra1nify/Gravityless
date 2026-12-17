@@ -13,7 +13,7 @@ public class ThemeConfig
     /// <summary>Tint hover/selection states with the system accent color.</summary>
     public bool AccentInteraction { get; set; } = true;
 
-    public bool ContextIndicatorEnabled { get; set; } = true;
+    public bool ContextWindowExtendEnabled { get; set; } = true;
     public bool RendererTranslationEnabled { get; set; } = true;
     public bool SuppressStockPopups { get; set; } = true;
     public bool AllowProtocolRegistration { get; set; } = false;

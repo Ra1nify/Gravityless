@@ -210,9 +210,9 @@ public partial class MainWindow
                 {
                     AccentInteractionCheck.IsChecked = _daemon.AccentInteraction;
                 }
-                if (ContextIndicatorCheck != null)
+                if (ContextWindowExtendCheck != null)
                 {
-                    ContextIndicatorCheck.IsChecked = _daemon.ContextIndicatorEnabled;
+                    ContextWindowExtendCheck.IsChecked = _daemon.ContextWindowExtendEnabled;
                 }
                 if (RendererTranslationCheck != null)
                 {
@@ -2905,7 +2905,7 @@ public partial class MainWindow
     {
         if (_isInitializingTheme || _daemon == null) return;
         _daemon.UpdateFeatureFlags(
-            contextIndicator: ContextIndicatorCheck?.IsChecked == true,
+            contextWindowExtend: ContextWindowExtendCheck?.IsChecked == true,
             rendererTranslation: RendererTranslationCheck?.IsChecked == true,
             suppressStockPopups: SuppressStockPopupsCheck?.IsChecked == true,
             allowProtocol: AllowProtocolCheck?.IsChecked == true);

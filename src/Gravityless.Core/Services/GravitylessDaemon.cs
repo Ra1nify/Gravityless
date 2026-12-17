@@ -25,7 +25,7 @@ public class GravitylessDaemon : IDisposable
     /// <summary>"auto" (follow system) / "light" / "dark".</summary>
     public string ThemeMode { get; set; } = "auto";
     public bool AccentInteraction { get; set; } = true;
-    public bool ContextIndicatorEnabled { get; set; } = true;
+    public bool ContextWindowExtendEnabled { get; set; } = true;
     public bool RendererTranslationEnabled { get; set; } = true;
     public bool SuppressStockPopups { get; set; } = true;
     public bool AllowProtocolRegistration { get; set; } = false;
@@ -172,7 +172,7 @@ public class GravitylessDaemon : IDisposable
             accent = accentOverride ?? AccentColor,
             theme = ResolveEffectiveTheme(),
             accentInteraction = AccentInteraction,
-            contextIndicator = ContextIndicatorEnabled,
+            contextWindowExtend = ContextWindowExtendEnabled,
             rendererTranslation = RendererTranslationEnabled,
             noiseAlpha = Math.Clamp(NoiseAlpha, 0.0, 1.0),
             noiseFrequency = Math.Clamp(NoiseFrequency, 0.5, 2.0),
@@ -291,7 +291,7 @@ public class GravitylessDaemon : IDisposable
                         AccentColor = config.AccentColor;
                     ThemeMode = NormalizeThemeMode(config.ThemeMode);
                     AccentInteraction = config.AccentInteraction;
-                    ContextIndicatorEnabled = config.ContextIndicatorEnabled;
+                    ContextWindowExtendEnabled = config.ContextWindowExtendEnabled;
                     RendererTranslationEnabled = config.RendererTranslationEnabled;
                     SuppressStockPopups = config.SuppressStockPopups;
                     AllowProtocolRegistration = config.AllowProtocolRegistration;
@@ -324,7 +324,7 @@ public class GravitylessDaemon : IDisposable
                 AccentColor = AccentColor,
                 ThemeMode = ThemeMode,
                 AccentInteraction = AccentInteraction,
-                ContextIndicatorEnabled = ContextIndicatorEnabled,
+                ContextWindowExtendEnabled = ContextWindowExtendEnabled,
                 RendererTranslationEnabled = RendererTranslationEnabled,
                 SuppressStockPopups = SuppressStockPopups,
                 AllowProtocolRegistration = AllowProtocolRegistration,
@@ -389,10 +389,10 @@ public class GravitylessDaemon : IDisposable
         BroadcastThemeReload();
     }
 
-    public void UpdateFeatureFlags(bool? contextIndicator = null, bool? rendererTranslation = null,
+    public void UpdateFeatureFlags(bool? contextWindowExtend = null, bool? rendererTranslation = null,
                                    bool? suppressStockPopups = null, bool? allowProtocol = null)
     {
-        if (contextIndicator.HasValue) ContextIndicatorEnabled = contextIndicator.Value;
+        if (contextWindowExtend.HasValue) ContextWindowExtendEnabled = contextWindowExtend.Value;
         if (rendererTranslation.HasValue) RendererTranslationEnabled = rendererTranslation.Value;
         if (suppressStockPopups.HasValue) SuppressStockPopups = suppressStockPopups.Value;
         if (allowProtocol.HasValue) AllowProtocolRegistration = allowProtocol.Value;

@@ -27,7 +27,7 @@ public sealed class PatchLoader
         new DesktopLocalizationPlugin(),
         new WindowMaterialPlugin(),
         new RendererLocalizationPlugin(),
-        new ContextIndicatorPlugin()
+        new ContextWindowExtendPlugin()
     });
 
     public PatchLoader(IEnumerable<IPatchPlugin> plugins)
@@ -419,7 +419,7 @@ public sealed class PatchLoader
         popupAlpha: Number(loadedConfig?.PopupOpacity) || 0.60,
         accent: loadedConfig?.AccentColor || '#4285f4',
         accentInteraction: loadedConfig?.AccentInteraction !== false,
-        contextIndicator: process.env.GRAVITYLESS_CONTEXT_INDICATOR !== '0' && loadedConfig?.ContextIndicatorEnabled !== false,
+        contextWindowExtend: process.env.GRAVITYLESS_CONTEXT_WINDOW_EXTEND !== '0' && loadedConfig?.ContextWindowExtendEnabled !== false,
         rendererTranslation: process.env.GRAVITYLESS_RENDERER_I18N !== '0' && loadedConfig?.RendererTranslationEnabled !== false,
         noiseAlpha: Number(loadedConfig?.NoiseAlpha) || 0.55,
         noiseFreq: Number(loadedConfig?.NoiseFrequency) || 0.85,
@@ -510,7 +510,7 @@ public sealed class PatchLoader
         if (next.material !== undefined && next.material !== null) theme.material = String(next.material).trim().toLowerCase();
         if (next.accent !== undefined && next.accent !== null && next.accent !== '') theme.accent = String(next.accent);
         if (next.accentInteraction !== undefined && next.accentInteraction !== null) theme.accentInteraction = String(next.accentInteraction) !== 'false';
-        if (next.contextIndicator !== undefined && next.contextIndicator !== null) theme.contextIndicator = String(next.contextIndicator) !== 'false';
+        if (next.contextWindowExtend !== undefined && next.contextWindowExtend !== null) theme.contextWindowExtend = String(next.contextWindowExtend) !== 'false';
         if (next.rendererTranslation !== undefined && next.rendererTranslation !== null) theme.rendererTranslation = String(next.rendererTranslation) !== 'false';
         if (next.noiseAlpha !== undefined && next.noiseAlpha !== null) theme.noiseAlpha = Number(next.noiseAlpha);
         if (next.noiseFrequency !== undefined && next.noiseFrequency !== null) theme.noiseFreq = Number(next.noiseFrequency);

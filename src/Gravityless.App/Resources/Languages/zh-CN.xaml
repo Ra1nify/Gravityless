@@ -679,8 +679,8 @@
     <sys:String x:Key="Accounts_VerifyEmailMismatch">凭据属于其他账号</sys:String>
     <sys:String x:Key="Appearance_BehaviorCardTitle">行为与集成</sys:String>
     <sys:String x:Key="Appearance_BehaviorCardDesc">控制注入到 Antigravity 的运行时增强与沙盒拦截。</sys:String>
-    <sys:String x:Key="Appearance_ContextIndicatorTitle">上下文窗口指示器</sys:String>
-    <sys:String x:Key="Appearance_ContextIndicatorDesc">在模型选择器旁显示上下文占用圆环与详情弹窗。</sys:String>
+    <sys:String x:Key="Appearance_ContextWindowExtendTitle">Context Window Extend</sys:String>
+    <sys:String x:Key="Appearance_ContextWindowExtendDesc">在官方上下文弹窗中补充构成明细、实际用量与模型参数。</sys:String>
     <sys:String x:Key="Appearance_RendererI18nTitle">翻译 Antigravity 界面</sys:String>
     <sys:String x:Key="Appearance_RendererI18nDesc">将当前所选语言应用到 Antigravity 原生菜单与渲染界面。</sys:String>
     <sys:String x:Key="Appearance_SuppressPopupsTitle">屏蔽原版更新与向导弹窗</sys:String>

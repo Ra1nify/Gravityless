@@ -298,8 +298,9 @@ public class AccountPoolService
 
     public const string StandaloneOAuthTokenFileName = "jetski-standalone-oauth-token";
     public const string KeyringUnavailableMarkerFileName = "antigravity-keyring-unavailable";
+    public const string UnifiedSessionFlagFileName = "antigravity-unified-session";
 
-    private const string FallbackAntigravityVersion = "2.39.0";
+    private const string FallbackAntigravityVersion = "2.41.1";
     private static readonly object OAuthClientFileLock = new();
     public static string DefaultUserAgent => FormatAntigravityHubUserAgent(ResolveAntigravityVersion(null));
 
@@ -2690,6 +2691,7 @@ public class AccountPoolService
         foreach (var path in new[]
         {
             Path.Combine(geminiDir, StandaloneOAuthTokenFileName),
+            Path.Combine(geminiDir, UnifiedSessionFlagFileName),
             Path.Combine(geminiDir, "cache", KeyringUnavailableMarkerFileName)
         })
         {

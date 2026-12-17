@@ -39,6 +39,7 @@ public static class CredentialManager
     private static extern void CredFree([In] IntPtr buffer);
 
     public const string DefaultTarget = "gemini:antigravity";
+    public const string UnifiedTarget = "gemini:antigravity-unified";
     public const string DefaultUsername = "antigravity";
 
     /// <summary>
@@ -153,13 +154,23 @@ public static class CredentialManager
     {
         if (string.IsNullOrWhiteSpace(expectedEmail)) return false;
 
+        var cleared = false;
         var current = ReadCredential(target);
-        if (string.IsNullOrEmpty(current)) return false;
+        if (!string.IsNullOrEmpty(current) && current.Contains(expectedEmail, StringComparison.OrdinalIgnoreCase))
+        {
+            cleared = DeleteCredential(target);
+        }
 
-        // The slot is global; only drop it when it is provably this account's token.
-        if (!current.Contains(expectedEmail, StringComparison.OrdinalIgnoreCase)) return false;
+        if (string.Equals(target, DefaultTarget, StringComparison.Ordinal))
+        {
+            var unified = ReadCredential(UnifiedTarget);
+            if (!string.IsNullOrEmpty(unified) && unified.Contains(expectedEmail, StringComparison.OrdinalIgnoreCase))
+            {
+                cleared |= DeleteCredential(UnifiedTarget);
+            }
+        }
 
-        return DeleteCredential(target);
+        return cleared;
     }
 
     public static bool DeleteCredential(string target = DefaultTarget)

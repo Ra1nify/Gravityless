@@ -679,8 +679,8 @@
     <sys:String x:Key="Accounts_VerifyEmailMismatch">認証情報が別のアカウントに属しています</sys:String>
     <sys:String x:Key="Appearance_BehaviorCardTitle">動作と統合</sys:String>
     <sys:String x:Key="Appearance_BehaviorCardDesc">Antigravity に注入されるランタイム拡張機能とサンドボックスフックを制御します。</sys:String>
-    <sys:String x:Key="Appearance_ContextIndicatorTitle">コンテキストウィンドウインジケーター</sys:String>
-    <sys:String x:Key="Appearance_ContextIndicatorDesc">モデルセレクターの横にコンテキスト使用率リングを表示します。</sys:String>
+    <sys:String x:Key="Appearance_ContextWindowExtendTitle">Context Window Extend</sys:String>
+    <sys:String x:Key="Appearance_ContextWindowExtendDesc">公式コンテキストポップアップに内訳・実使用量・モデル情報を追加します。</sys:String>
     <sys:String x:Key="Appearance_RendererI18nTitle">Antigravity UI を翻訳</sys:String>
     <sys:String x:Key="Appearance_RendererI18nDesc">選択した表示言語を Antigravity のメニューとレンダラー UI に適用します。</sys:String>
     <sys:String x:Key="Appearance_SuppressPopupsTitle">標準アップデーターとウィザードを抑制</sys:String>

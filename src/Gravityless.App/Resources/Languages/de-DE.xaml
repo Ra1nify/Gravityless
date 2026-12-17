@@ -679,8 +679,8 @@
     <sys:String x:Key="Accounts_VerifyEmailMismatch">Zugangsdaten gehören zu einem anderen Konto</sys:String>
     <sys:String x:Key="Appearance_BehaviorCardTitle">Verhalten &amp; Integration</sys:String>
     <sys:String x:Key="Appearance_BehaviorCardDesc">Injizierte Antigravity-Erweiterungen und Sandbox-Hooks steuern.</sys:String>
-    <sys:String x:Key="Appearance_ContextIndicatorTitle">Kontextfenster-Ringanzeige</sys:String>
-    <sys:String x:Key="Appearance_ContextIndicatorDesc">Kontextauslastungsring neben der Modellauswahl anzeigen.</sys:String>
+    <sys:String x:Key="Appearance_ContextWindowExtendTitle">Context Window Extend</sys:String>
+    <sys:String x:Key="Appearance_ContextWindowExtendDesc">Token-Aufschlüsselung, reale Nutzung und Modelldaten im Kontext-Popover ergänzen.</sys:String>
     <sys:String x:Key="Appearance_RendererI18nTitle">Antigravity-Oberfläche übersetzen</sys:String>
     <sys:String x:Key="Appearance_RendererI18nDesc">Gewählte Anzeigesprache auf Menüs und Renderer-UI von Antigravity anwenden.</sys:String>
     <sys:String x:Key="Appearance_SuppressPopupsTitle">Original-Updater und Assistent unterdrücken</sys:String>
