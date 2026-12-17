@@ -1,0 +1,18 @@
+{
+  "version_code": 241101,
+  "version": "2.41.1.01",
+  "assets": [
+    {
+      "arch": "x64",
+      "url": "https://github.com/Ra1nify/Gravityless/releases/download/2.41.1.01/Gravityless-2.41.1.01-x64.exe",
+      "size": 5409968
+    },
+    {
+      "arch": "arm64",
+      "url": "https://github.com/Ra1nify/Gravityless/releases/download/2.41.1.01/Gravityless-2.41.1.01-arm64.exe",
+      "size": 5236520
+    }
+  ],
+  "changelog_url": "https://raw.githubusercontent.com/Ra1nify/Gravityless/info/changelog-2.41.1.01.json",
+  "latest_changelog": "https://raw.githubusercontent.com/Ra1nify/Gravityless/info/changelog-2.41.1.01.json"
+}

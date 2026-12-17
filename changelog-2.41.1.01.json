@@ -1,0 +1,21 @@
+{
+  "version_code": 241101,
+  "version": "2.41.1.01",
+  "date": "2026-12-17",
+  "previous_changelog": "https://raw.githubusercontent.com/Ra1nify/Gravityless/info/changelog-2.38.0.01.json",
+  "next_changelog": null,
+  "entries": [
+    {
+      "hash": "52d4405b5e830fa9130356cfdeedaa5a7ff80b3d",
+      "title": "feat: adapt to Antigravity 2.39.0",
+      "body": "",
+      "type": "feat"
+    },
+    {
+      "hash": "7d67fe4a69c70c74e26bad1889104131ebf354f2",
+      "title": "feat: adapt to Antigravity 2.41.1, clear unified credential slot, and replace context indicator with Context Window Extend",
+      "body": "",
+      "type": "feat"
+    }
+  ]
+}
