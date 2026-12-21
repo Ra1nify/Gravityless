@@ -23,10 +23,10 @@ public class QuotaBucketInfo
 /// </summary>
 public class QuotaGroupInfo
 {
-    /// <summary>Canonical pool key: "gemini", "claude_gpt", "argon", or normalized pool slug.</summary>
+    /// <summary>Canonical pool key: "gemini", "claude_gpt", or normalized pool slug.</summary>
     public string PoolKey { get; set; } = string.Empty;
 
-    /// <summary>Pool display name, e.g. "Gemini Models", "Claude and GPT models", "Gemini 4 Argon".</summary>
+    /// <summary>Pool display name, e.g. "Gemini Models", "Claude and GPT models".</summary>
     public string Name { get; set; } = string.Empty;
 
     /// <summary>Optional backend description listing included models.</summary>
@@ -102,6 +102,26 @@ public class AccountCreditInfo
 {
     public string CreditType { get; set; } = string.Empty;
     public string MinimumCreditAmountForUsage { get; set; } = string.Empty;
+}
+
+/// <summary>Banked quota reset entry returned by <c>retrieveUserQuotaSummary.bankedResets</c>.</summary>
+public class BankedQuotaResetInfo
+{
+    public string ResetId { get; set; } = string.Empty;
+    public string DisplayLabel { get; set; } = string.Empty;
+    public DateTime? ExpireTime { get; set; }
+    public bool Claimable { get; set; }
+    public string IneligibleReason { get; set; } = string.Empty;
+    public int RemainingCount { get; set; }
+    public List<string> BucketIds { get; set; } = new();
+}
+
+/// <summary>Per-model availability status returned by <c>retrieveUserQuotaSummary.modelAvailabilities</c>.</summary>
+public class ModelAvailabilityInfo
+{
+    public string ModelId { get; set; } = string.Empty;
+    public string State { get; set; } = string.Empty;
+    public string Explanation { get; set; } = string.Empty;
 }
 
 /// <summary>

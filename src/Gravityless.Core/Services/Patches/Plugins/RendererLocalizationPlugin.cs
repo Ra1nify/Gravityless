@@ -127,16 +127,42 @@ module.exports = {
             return null;
         }
 
+        function mapToNativeLocale(lang) {
+            const raw = String(lang || '').toLowerCase();
+            if (raw === 'zh-tw' || raw === 'zh-hk' || raw === 'zh-mo' || raw.startsWith('zh-hant')) return 'zh-TW';
+            if (raw.startsWith('zh')) return 'zh-CN';
+            if (raw.startsWith('ja')) return 'ja';
+            if (raw.startsWith('ko')) return 'ko';
+            if (raw.startsWith('fr')) return 'fr';
+            if (raw.startsWith('de')) return 'de';
+            if (raw.startsWith('es')) return 'es';
+            if (raw.startsWith('pt')) return 'pt-BR';
+            return 'en';
+        }
+
         function injectI18n(wc) {
-            if (ctx.theme && ctx.theme.rendererTranslation === false) return;
-            if (!wc || typeof wc.executeJavaScript !== 'function') return;
             const loc = global.__gravitylessLocale || process.env.GRAVITYLESS_LOCALE || 'zh-CN';
+            if (ctx.theme && ctx.theme.rendererTranslation === false) {
+                if (wc && typeof wc.executeJavaScript === 'function') {
+                    try {
+                        wc.executeJavaScript("try{if(localStorage.getItem('agy.locale')!=='en')localStorage.setItem('agy.locale','en');}catch(_){}").catch(() => {});
+                    } catch (_) {}
+                }
+                return;
+            }
+            if (!wc || typeof wc.executeJavaScript !== 'function') return;
+            const nativeLoc = mapToNativeLocale(loc);
             const dict = readDict(loc);
             const ds = JSON.stringify(dict);
             const code = `
             (function() {
                 window.__gravityless_lang = ${JSON.stringify(loc)};
                 window.__gravityless_i18n_dict = ${ds};
+                try {
+                    if (localStorage.getItem('agy.locale') !== ${JSON.stringify(nativeLoc)}) {
+                        localStorage.setItem('agy.locale', ${JSON.stringify(nativeLoc)});
+                    }
+                } catch (_) {}
 
                 const EXCLUDED_TAGS = ['PRE', 'CODE', 'SAMP', 'KBD', 'TEXTAREA', 'INPUT', 'SELECT', 'OPTION', 'SCRIPT', 'STYLE', 'SVG', 'NOSCRIPT', 'CANVAS'];
                 const EXCLUDED_SELECTORS = [
@@ -150,10 +176,10 @@ module.exports = {
                     '.agent-thought-content', '.file-content', '.diff-line',
                     '[data-testid="file-preview"]', '[data-testid="pdf-viewport"]',
                     '.markdown-body', '.prose',
-                    '.gl-ctx-host', '.gl-ctx-flyout'
+                    '.gl-cwe-wrap'
                 ].join(', ');
 
-                const LEAF_EXCLUDED = '.monaco-editor, .monaco-diff-editor, .cm-editor, .xterm, .terminal, .gl-ctx-host, .gl-ctx-flyout';
+                const LEAF_EXCLUDED = '.monaco-editor, .monaco-diff-editor, .cm-editor, .xterm, .terminal, .gl-cwe-wrap';
                 const UI_CHROME_SELECTORS = [
                     'button', 'a', 'label', 'th', 'h1', 'h2', 'h3', 'h4', 'h5', 'h6',
                     'nav', 'header', 'aside', 'summary',
@@ -234,7 +260,7 @@ module.exports = {
 
                 function procAttrs(el) {
                     if (!el || el.nodeType !== Node.ELEMENT_NODE) return;
-                    if (el.closest('.monaco-editor, .monaco-diff-editor, .xterm, .terminal, .gl-ctx-host, .gl-ctx-flyout')) return;
+                    if (el.closest('.monaco-editor, .monaco-diff-editor, .xterm, .terminal, .gl-cwe-wrap')) return;
                     const d = window.__gravityless_i18n_dict;
                     const isEn = window.__gravityless_lang === 'en-US';
                     if (!d && !isEn) return;
@@ -340,8 +366,10 @@ module.exports = {
         function broadcastLocaleToAll(newLang, allWc) {
             const enabled = !ctx.theme || ctx.theme.rendererTranslation !== false;
             const effectiveLang = enabled ? newLang : 'en-US';
+            const nativeLoc = enabled ? mapToNativeLocale(effectiveLang) : 'en';
             const dict = enabled ? readDict(effectiveLang) : {};
             const code = 'window.__gravityless_lang = ' + JSON.stringify(effectiveLang) + '; '
+                + 'try { if (localStorage.getItem("agy.locale") !== ' + JSON.stringify(nativeLoc) + ') localStorage.setItem("agy.locale", ' + JSON.stringify(nativeLoc) + '); } catch (_) {} '
                 + 'if (window.__gravityless_set_lang) { window.__gravityless_set_lang('
                 + JSON.stringify(effectiveLang) + ', ' + JSON.stringify(dict) + '); } '
                 + 'try { window.dispatchEvent(new CustomEvent("gl:lang-changed", { detail: ' + JSON.stringify(effectiveLang) + ' })); } catch (_) {}';

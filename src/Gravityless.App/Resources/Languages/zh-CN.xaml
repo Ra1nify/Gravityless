@@ -126,7 +126,7 @@
     <sys:String x:Key="Proxy_HostLabel">主机名/IP:</sys:String>
     <sys:String x:Key="Proxy_PortLabel">端口号:</sys:String>
     <sys:String x:Key="Proxy_BypassLabel">直连白名单:</sys:String>
-    <sys:String x:Key="Proxy_TestBtn">连通性测试 (双向探测 Gemini / Antigravity)</sys:String>
+    <sys:String x:Key="Proxy_TestBtn">连通性测试</sys:String>
     <sys:String x:Key="Proxy_SaveBtn">保存并应用</sys:String>
     <sys:String x:Key="Proxy_AuthCardTitle">身份验证 (可选)</sys:String>
     <sys:String x:Key="Proxy_UsernameLabel">用户名:</sys:String>
@@ -134,9 +134,9 @@
 
     <!-- Accounts View -->
     <sys:String x:Key="Accounts_CaptureBtn">沙盒捕获账号</sys:String>
-    <sys:String x:Key="Accounts_UnlockAllBtn">重置全部互斥锁</sys:String>
+    <sys:String x:Key="Accounts_UnlockAllBtn">释放全部锁</sys:String>
     <sys:String x:Key="Accounts_UnlockBtn">解除锁定</sys:String>
-    <sys:String x:Key="Accounts_RefreshAllTokensBtn">刷新全部 Token 与配额</sys:String>
+    <sys:String x:Key="Accounts_RefreshAllTokensBtn">全部刷新</sys:String>
     <sys:String x:Key="Accounts_RefreshTokenTip">刷新 Token 与配额</sys:String>
     <sys:String x:Key="Accounts_DetailsTip">查看账号详情</sys:String>
     <sys:String x:Key="AccountDetails_Title">账号详情与设备指纹</sys:String>
@@ -156,13 +156,12 @@
     <sys:String x:Key="AccountDetails_WindowFormat">{0} 周期窗口</sys:String>
     <sys:String x:Key="AccountDetails_GeminiPool">Gemini 算力池 (Pro &amp; Flash)</sys:String>
     <sys:String x:Key="AccountDetails_ClaudeGptPool">Claude &amp; GPT 算力池 (Sonnet / GPT)</sys:String>
-    <sys:String x:Key="AccountDetails_ArgonPool">Gemini 4 Argon (实验性配额)</sys:String>
     <sys:String x:Key="AccountDetails_NoWindowData">接口未返回该窗口数据 (null)</sys:String>
-    <sys:String x:Key="AccountDetails_ArgonNoEntitlement">当前账号暂未开通 Argon 权能，接口返回 null</sys:String>
     <sys:String x:Key="AccountDetails_ExperimentalBadge">实验性</sys:String>
     <sys:String x:Key="AccountDetails_QuotaSyncWarningPrefix">配额同步异常: {0}</sys:String>
     <sys:String x:Key="AccountDetails_TierFormat">账号层级: {0}</sys:String>
     <sys:String x:Key="AccountDetails_CreditsFormat">Credits 门槛: {0}</sys:String>
+    <sys:String x:Key="AccountDetails_BankedResetsFormat">存储重置卡: {0}</sys:String>
     <sys:String x:Key="AccountDetails_ModelSpecsHeader">模型上下文与 Checkpointer 压缩阈值</sys:String>
     <sys:String x:Key="AccountDetails_ModelSpecsEmpty">点击下方「刷新 Token 与配额」后展示服务端下发的模型上限与压缩阈值</sys:String>
     <sys:String x:Key="AccountDetails_HardwareCapFormat">硬件上限 {0}</sys:String>
@@ -174,10 +173,10 @@
     <!-- Appearance View -->
     <sys:String x:Key="Appearance_MicaCardTitle">视觉设计</sys:String>
     <sys:String x:Key="Appearance_MicaDesc">立即应用到所有窗口。</sys:String>
-    <sys:String x:Key="Appearance_MaterialLabel">材质:</sys:String>
+    <sys:String x:Key="Appearance_MaterialLabel">材质</sys:String>
     <sys:String x:Key="Appearance_MaterialMica">Mica</sys:String>
     <sys:String x:Key="Appearance_MaterialTabbed">Mica Alt（Tabbed）</sys:String>
-    <sys:String x:Key="Appearance_OpacityLabel">主窗口透明度:</sys:String>
+    <sys:String x:Key="Appearance_OpacityLabel">主窗口透明度</sys:String>
     <sys:String x:Key="Appearance_PopupOpacityLabel">弹窗透明度:</sys:String>
 
     <!-- Language View -->
@@ -382,7 +381,7 @@
     <sys:String x:Key="CloudUpdate_Stage2Verified">阶段 2/4: 安装包已下载，SHA512 校验通过。</sys:String>
     <sys:String x:Key="CloudUpdate_Stage3Uninstall">阶段 3/4: 卸载旧版核心，清理运行目录…</sys:String>
     <sys:String x:Key="CloudUpdate_Stage4Install">阶段 4/4: 部署 Managed 便携核心…</sys:String>
-    <sys:String x:Key="CloudUpdate_InstallSuccess">Managed 核心已部署。</sys:String>
+    <sys:String x:Key="CloudUpdate_InstallSuccess">托管核心已部署。</sys:String>
     <sys:String x:Key="CloudUpdate_InstallDoneTitle">安装完成</sys:String>
     <sys:String x:Key="CloudUpdate_InstallDoneMessage">核心已部署至 core/，临时安装包已清理。</sys:String>
     <sys:String x:Key="CloudUpdate_InstallFailedFormat">安装失败: {0}</sys:String>
@@ -513,6 +512,7 @@
     <sys:String x:Key="Projects_ImportingStatus">导入记忆库…</sys:String>
     <sys:String x:Key="Projects_CloningStatusFormat">复制「{0}」…</sys:String>
     <sys:String x:Key="Projects_StatusRunningFormat">运行中 (PID: {0})</sys:String>
+    <sys:String x:Key="Projects_StatusRunningShort">运行中</sys:String>
     <sys:String x:Key="Projects_StatusIdle">未运行</sys:String>
     <sys:String x:Key="Projects_ConvoCountFormat">会话: {0}</sys:String>
     <sys:String x:Key="Projects_NoConvo">无会话</sys:String>
@@ -562,7 +562,7 @@
     <sys:String x:Key="Accounts_CaptureStage2">等待浏览器登录…</sys:String>
     <sys:String x:Key="Accounts_CaptureStage3">凭据已捕获，正在收尾…</sys:String>
     <sys:String x:Key="Nav_ToggleTip">展开或收起侧边栏</sys:String>
-    <sys:String x:Key="Appearance_ThemeLabel">主题:</sys:String>
+    <sys:String x:Key="Appearance_ThemeLabel">主题</sys:String>
     <sys:String x:Key="Appearance_ThemeAuto">自动</sys:String>
     <sys:String x:Key="Appearance_ThemeLight">浅色</sys:String>
     <sys:String x:Key="Appearance_ThemeDark">深色</sys:String>

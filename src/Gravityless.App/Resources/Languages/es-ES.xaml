@@ -156,13 +156,12 @@
     <sys:String x:Key="AccountDetails_WindowFormat">Ventana {0}</sys:String>
     <sys:String x:Key="AccountDetails_GeminiPool">Grupo Gemini (Pro y Flash)</sys:String>
     <sys:String x:Key="AccountDetails_ClaudeGptPool">Grupo Claude y GPT (Sonnet / GPT)</sys:String>
-    <sys:String x:Key="AccountDetails_ArgonPool">Gemini 4 Argon (Experimental)</sys:String>
     <sys:String x:Key="AccountDetails_NoWindowData">No devuelto por la API (null)</sys:String>
-    <sys:String x:Key="AccountDetails_ArgonNoEntitlement">Esta cuenta no tiene acceso a Argon (la API devolvió null)</sys:String>
     <sys:String x:Key="AccountDetails_ExperimentalBadge">Experimental</sys:String>
     <sys:String x:Key="AccountDetails_QuotaSyncWarningPrefix">Problema al sincronizar cuota: {0}</sys:String>
     <sys:String x:Key="AccountDetails_TierFormat">Nivel de cuenta: {0}</sys:String>
     <sys:String x:Key="AccountDetails_CreditsFormat">Umbral de créditos: {0}</sys:String>
+    <sys:String x:Key="AccountDetails_BankedResetsFormat">Reinicios guardados: {0}</sys:String>
     <sys:String x:Key="AccountDetails_ModelSpecsHeader">Límites de contexto del modelo y checkpointer</sys:String>
     <sys:String x:Key="AccountDetails_ModelSpecsEmpty">Haz clic en &quot;Actualizar token y cuota&quot; abajo para cargar los límites del modelo y los umbrales de compactación</sys:String>
     <sys:String x:Key="AccountDetails_HardwareCapFormat">Límite modelo {0}</sys:String>
@@ -513,6 +512,7 @@
     <sys:String x:Key="Projects_ImportingStatus">Importando almacén de memoria…</sys:String>
     <sys:String x:Key="Projects_CloningStatusFormat">Copiando "{0}"…</sys:String>
     <sys:String x:Key="Projects_StatusRunningFormat">En ejecución (PID: {0})</sys:String>
+    <sys:String x:Key="Projects_StatusRunningShort">Activo</sys:String>
     <sys:String x:Key="Projects_StatusIdle">Detenido</sys:String>
     <sys:String x:Key="Projects_ConvoCountFormat">Conversaciones: {0}</sys:String>
     <sys:String x:Key="Projects_NoConvo">Sin conversaciones</sys:String>

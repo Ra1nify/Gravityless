@@ -156,13 +156,12 @@
     <sys:String x:Key="AccountDetails_WindowFormat">{0}-Fenster</sys:String>
     <sys:String x:Key="AccountDetails_GeminiPool">Gemini-Pool (Pro &amp; Flash)</sys:String>
     <sys:String x:Key="AccountDetails_ClaudeGptPool">Claude &amp; GPT-Pool (Sonnet / GPT)</sys:String>
-    <sys:String x:Key="AccountDetails_ArgonPool">Gemini 4 Argon (Experimentell)</sys:String>
     <sys:String x:Key="AccountDetails_NoWindowData">Nicht von der API zurückgegeben (null)</sys:String>
-    <sys:String x:Key="AccountDetails_ArgonNoEntitlement">Keine Argon-Berechtigung für dieses Konto (API gab null zurück)</sys:String>
     <sys:String x:Key="AccountDetails_ExperimentalBadge">Experimentell</sys:String>
     <sys:String x:Key="AccountDetails_QuotaSyncWarningPrefix">Problem bei der Kontingentsynchronisierung: {0}</sys:String>
     <sys:String x:Key="AccountDetails_TierFormat">Kontostufe: {0}</sys:String>
     <sys:String x:Key="AccountDetails_CreditsFormat">Credits-Schwellenwert: {0}</sys:String>
+    <sys:String x:Key="AccountDetails_BankedResetsFormat">Gespeicherte Resets: {0}</sys:String>
     <sys:String x:Key="AccountDetails_ModelSpecsHeader">Modellkontext- &amp; Checkpointer-Limits</sys:String>
     <sys:String x:Key="AccountDetails_ModelSpecsEmpty">Klicken Sie unten auf „Token &amp; Kontingent aktualisieren“, um Modelllimits und Komprimierungsschwellen zu laden</sys:String>
     <sys:String x:Key="AccountDetails_HardwareCapFormat">Modelllimit {0}</sys:String>
@@ -513,6 +512,7 @@
     <sys:String x:Key="Projects_ImportingStatus">Speicher wird importiert…</sys:String>
     <sys:String x:Key="Projects_CloningStatusFormat">„{0}“ wird kopiert…</sys:String>
     <sys:String x:Key="Projects_StatusRunningFormat">Läuft (PID: {0})</sys:String>
+    <sys:String x:Key="Projects_StatusRunningShort">Aktiv</sys:String>
     <sys:String x:Key="Projects_StatusIdle">Läuft nicht</sys:String>
     <sys:String x:Key="Projects_ConvoCountFormat">Unterhaltungen: {0}</sys:String>
     <sys:String x:Key="Projects_NoConvo">Keine Unterhaltungen</sys:String>

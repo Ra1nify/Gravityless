@@ -87,6 +87,25 @@ public partial class AccountDetailsDialog
                 LocalizationService.GetString("AccountDetails_CreditsFormat", "Credits 门槛: {0}"),
                 creditsSummary));
         }
+        var bankedSummary = _account.FormatBankedResetsSummary();
+        if (!string.IsNullOrWhiteSpace(bankedSummary))
+        {
+            metaParts.Add(string.Format(
+                LocalizationService.GetString("AccountDetails_BankedResetsFormat", "Banked Resets: {0}"),
+                bankedSummary));
+        }
+        if (_account.ModelAvailabilities is { Count: > 0 })
+        {
+            var degraded = _account.ModelAvailabilities
+                .Where(m => !string.IsNullOrWhiteSpace(m.State)
+                    && !m.State.Contains("OPERATIONAL", StringComparison.OrdinalIgnoreCase)
+                    && !m.State.Contains("UNSPECIFIED", StringComparison.OrdinalIgnoreCase))
+                .ToList();
+            if (degraded.Count > 0)
+            {
+                metaParts.Add(string.Join(", ", degraded.Select(m => $"{m.ModelId}: {m.State}")));
+            }
+        }
         if (_account.TelemetryEnabled.HasValue)
         {
             metaParts.Add($"Telemetry: {(_account.TelemetryEnabled.Value ? "On" : "Off")}");
@@ -156,11 +175,6 @@ public partial class AccountDetailsDialog
         {
             PoolKey = "claude_gpt",
             Name = LocalizationService.GetString("AccountDetails_ClaudeGptPool", "Claude & GPT 算力池 (Sonnet / GPT)")
-        });
-        Pull("argon", new QuotaGroupInfo
-        {
-            PoolKey = "argon",
-            Name = LocalizationService.GetString("AccountDetails_ArgonPool", "Gemini 4 Argon (实验性配额)")
         });
 
         // Append any extra / newly introduced pools (e.g. Neon, Carbon, Hydrogen).
@@ -489,9 +503,9 @@ public partial class AccountDetailsDialog
             }
 
             var minBudgets = variants.Select(v => v.Spec.MinThinkingBudget).Distinct().ToList();
-            if (minBudgets.Count == 1 && minBudgets[0].HasValue)
+            if (minBudgets.Count == 1 && minBudgets[0] is int minBudget)
             {
-                subParts.Add($"Think≥{minBudgets[0].Value}");
+                subParts.Add($"Think≥{minBudget}");
             }
 
             left.Children.Add(new WpfControls.TextBlock
@@ -554,19 +568,14 @@ public partial class AccountDetailsDialog
 
     private void AddQuotaGroupSection(QuotaGroupInfo group)
     {
-        bool isArgon = string.Equals(group.PoolKey, "argon", StringComparison.OrdinalIgnoreCase);
         bool isClaude = string.Equals(group.PoolKey, "claude_gpt", StringComparison.OrdinalIgnoreCase);
 
         var primaryBrush = isClaude
             ? ResolveBrush("BrandAccentTextBrush", Colors.MediumPurple)
-            : isArgon
-                ? ResolveBrush("StatusCautionBrush", Colors.Orange)
-                : ResolveBrush("BrandAccentBrush", Colors.DeepSkyBlue);
+            : ResolveBrush("BrandAccentBrush", Colors.DeepSkyBlue);
         var secondaryBrush = isClaude
             ? ResolveBrush("StatusCautionBrush", Colors.Orange)
-            : isArgon
-                ? ResolveBrush("BrandAccentTextBrush", Colors.MediumPurple)
-                : ResolveBrush("StatusSuccessBrush", Colors.LightGreen);
+            : ResolveBrush("StatusSuccessBrush", Colors.LightGreen);
 
         // Section header
         var headerRow = new WpfControls.StackPanel
@@ -589,25 +598,6 @@ public partial class AccountDetailsDialog
             FontSize = 13,
             VerticalAlignment = VerticalAlignment.Center
         });
-        if (isArgon)
-        {
-            var badge = new WpfControls.Border
-            {
-                CornerRadius = new CornerRadius(4),
-                Padding = new Thickness(6, 1, 6, 1),
-                Margin = new Thickness(8, 0, 0, 0),
-                VerticalAlignment = VerticalAlignment.Center,
-                Background = ResolveBrush("BrandAccentFillStrongerBrush", Colors.DimGray),
-                Child = new WpfControls.TextBlock
-                {
-                    Text = LocalizationService.GetString("AccountDetails_ExperimentalBadge", "实验性"),
-                    FontSize = 10,
-                    FontWeight = FontWeights.SemiBold,
-                    Foreground = primaryBrush
-                }
-            };
-            headerRow.Children.Add(badge);
-        }
         QuotaGroupsPanel.Children.Add(headerRow);
 
         if (!string.IsNullOrWhiteSpace(group.Description))
@@ -620,19 +610,6 @@ public partial class AccountDetailsDialog
                 TextWrapping = TextWrapping.Wrap,
                 Margin = new Thickness(21, 0, 0, 6)
             });
-        }
-
-        // Experimental Argon without entitlement: report null cleanly instead of fake values.
-        if (isArgon && !group.HasAnyQuota)
-        {
-            QuotaGroupsPanel.Children.Add(new WpfControls.TextBlock
-            {
-                Text = LocalizationService.GetString("AccountDetails_ArgonNoEntitlement", "当前账号暂未开通 Argon 权能，接口返回 null"),
-                FontSize = 11,
-                Opacity = 0.6,
-                Margin = new Thickness(21, 2, 0, 4)
-            });
-            return;
         }
 
         bool hasSyncedAny = group.HasAnyQuota;
@@ -699,9 +676,6 @@ public partial class AccountDetailsDialog
                 : group.Name,
             "claude_gpt" => string.IsNullOrWhiteSpace(group.Name) || group.Name == "Claude and GPT models"
                 ? LocalizationService.GetString("AccountDetails_ClaudeGptPool", "Claude & GPT 算力池 (Sonnet / GPT)")
-                : group.Name,
-            "argon" => string.IsNullOrWhiteSpace(group.Name)
-                ? LocalizationService.GetString("AccountDetails_ArgonPool", "Gemini 4 Argon (实验性配额)")
                 : group.Name,
             _ => group.Name
         };

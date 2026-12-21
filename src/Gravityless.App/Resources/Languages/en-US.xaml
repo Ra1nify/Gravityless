@@ -126,7 +126,7 @@
     <sys:String x:Key="Proxy_HostLabel">Host / IP:</sys:String>
     <sys:String x:Key="Proxy_PortLabel">Port:</sys:String>
     <sys:String x:Key="Proxy_BypassLabel">Bypass List:</sys:String>
-    <sys:String x:Key="Proxy_TestBtn">Test Connection (Probe Gemini &amp; Antigravity)</sys:String>
+    <sys:String x:Key="Proxy_TestBtn">Test connection</sys:String>
     <sys:String x:Key="Proxy_SaveBtn">Save and apply</sys:String>
     <sys:String x:Key="Proxy_AuthCardTitle">Authentication (Optional)</sys:String>
     <sys:String x:Key="Proxy_UsernameLabel">Username:</sys:String>
@@ -134,9 +134,9 @@
 
     <!-- Accounts View -->
     <sys:String x:Key="Accounts_CaptureBtn">Capture account</sys:String>
-    <sys:String x:Key="Accounts_UnlockAllBtn">Reset all mutexes</sys:String>
+    <sys:String x:Key="Accounts_UnlockAllBtn">Release locks</sys:String>
     <sys:String x:Key="Accounts_UnlockBtn">Unlock</sys:String>
-    <sys:String x:Key="Accounts_RefreshAllTokensBtn">Refresh all tokens and quota</sys:String>
+    <sys:String x:Key="Accounts_RefreshAllTokensBtn">Refresh all</sys:String>
     <sys:String x:Key="Accounts_RefreshTokenTip">Refresh token and quota</sys:String>
     <sys:String x:Key="Accounts_DetailsTip">View account details</sys:String>
     <sys:String x:Key="AccountDetails_Title">Account Details &amp; Device Fingerprint</sys:String>
@@ -156,13 +156,12 @@
     <sys:String x:Key="AccountDetails_WindowFormat">{0} Window</sys:String>
     <sys:String x:Key="AccountDetails_GeminiPool">Gemini Pool (Pro &amp; Flash)</sys:String>
     <sys:String x:Key="AccountDetails_ClaudeGptPool">Claude &amp; GPT Pool (Sonnet / GPT)</sys:String>
-    <sys:String x:Key="AccountDetails_ArgonPool">Gemini 4 Argon (Experimental)</sys:String>
     <sys:String x:Key="AccountDetails_NoWindowData">Not returned by API (null)</sys:String>
-    <sys:String x:Key="AccountDetails_ArgonNoEntitlement">No Argon entitlement on this account (API returned null)</sys:String>
     <sys:String x:Key="AccountDetails_ExperimentalBadge">Experimental</sys:String>
     <sys:String x:Key="AccountDetails_QuotaSyncWarningPrefix">Quota sync issue: {0}</sys:String>
     <sys:String x:Key="AccountDetails_TierFormat">Account tier: {0}</sys:String>
     <sys:String x:Key="AccountDetails_CreditsFormat">Credits threshold: {0}</sys:String>
+    <sys:String x:Key="AccountDetails_BankedResetsFormat">Banked Resets: {0}</sys:String>
     <sys:String x:Key="AccountDetails_ModelSpecsHeader">Model Context &amp; Checkpointer Limits</sys:String>
     <sys:String x:Key="AccountDetails_ModelSpecsEmpty">Click &quot;Refresh Token &amp; Quota&quot; below to load model limits and compaction thresholds</sys:String>
     <sys:String x:Key="AccountDetails_HardwareCapFormat">Model cap {0}</sys:String>
@@ -174,10 +173,10 @@
     <!-- Appearance View -->
     <sys:String x:Key="Appearance_MicaCardTitle">Visual Design</sys:String>
     <sys:String x:Key="Appearance_MicaDesc">Applied to all windows immediately.</sys:String>
-    <sys:String x:Key="Appearance_MaterialLabel">Material:</sys:String>
+    <sys:String x:Key="Appearance_MaterialLabel">Material</sys:String>
     <sys:String x:Key="Appearance_MaterialMica">Mica</sys:String>
     <sys:String x:Key="Appearance_MaterialTabbed">Mica Alt (Tabbed)</sys:String>
-    <sys:String x:Key="Appearance_OpacityLabel">Main window transparency:</sys:String>
+    <sys:String x:Key="Appearance_OpacityLabel">Window opacity</sys:String>
     <sys:String x:Key="Appearance_PopupOpacityLabel">Dialog transparency:</sys:String>
 
     <!-- Language View -->
@@ -513,6 +512,7 @@
     <sys:String x:Key="Projects_ImportingStatus">Importing memory store…</sys:String>
     <sys:String x:Key="Projects_CloningStatusFormat">Copying "{0}"…</sys:String>
     <sys:String x:Key="Projects_StatusRunningFormat">Running (PID: {0})</sys:String>
+    <sys:String x:Key="Projects_StatusRunningShort">Running</sys:String>
     <sys:String x:Key="Projects_StatusIdle">Not running</sys:String>
     <sys:String x:Key="Projects_ConvoCountFormat">Conversations: {0}</sys:String>
     <sys:String x:Key="Projects_NoConvo">No conversations</sys:String>
@@ -562,7 +562,7 @@
     <sys:String x:Key="Accounts_CaptureStage2">Waiting for browser sign-in…</sys:String>
     <sys:String x:Key="Accounts_CaptureStage3">Credentials captured, finishing…</sys:String>
     <sys:String x:Key="Nav_ToggleTip">Expand or collapse the sidebar</sys:String>
-    <sys:String x:Key="Appearance_ThemeLabel">Theme:</sys:String>
+    <sys:String x:Key="Appearance_ThemeLabel">Theme</sys:String>
     <sys:String x:Key="Appearance_ThemeAuto">Auto</sys:String>
     <sys:String x:Key="Appearance_ThemeLight">Light</sys:String>
     <sys:String x:Key="Appearance_ThemeDark">Dark</sys:String>

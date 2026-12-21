@@ -156,13 +156,12 @@
     <sys:String x:Key="AccountDetails_WindowFormat">{0} 창</sys:String>
     <sys:String x:Key="AccountDetails_GeminiPool">Gemini 풀 (Pro &amp; Flash)</sys:String>
     <sys:String x:Key="AccountDetails_ClaudeGptPool">Claude &amp; GPT 풀 (Sonnet / GPT)</sys:String>
-    <sys:String x:Key="AccountDetails_ArgonPool">Gemini 4 Argon (실험적)</sys:String>
     <sys:String x:Key="AccountDetails_NoWindowData">API에서 반환되지 않음 (null)</sys:String>
-    <sys:String x:Key="AccountDetails_ArgonNoEntitlement">이 계정에 Argon 권한이 없습니다 (API가 null 반환)</sys:String>
     <sys:String x:Key="AccountDetails_ExperimentalBadge">실험적</sys:String>
     <sys:String x:Key="AccountDetails_QuotaSyncWarningPrefix">할당량 동기화 문제: {0}</sys:String>
     <sys:String x:Key="AccountDetails_TierFormat">계정 등급: {0}</sys:String>
     <sys:String x:Key="AccountDetails_CreditsFormat">크레딧 임계값: {0}</sys:String>
+    <sys:String x:Key="AccountDetails_BankedResetsFormat">보관 초기화: {0}</sys:String>
     <sys:String x:Key="AccountDetails_ModelSpecsHeader">모델 컨텍스트 및 체크포인터 한도</sys:String>
     <sys:String x:Key="AccountDetails_ModelSpecsEmpty">모델 한도 및 압축 임계값을 불러오려면 아래의 &quot;토큰 및 할당량 새로 고침&quot;을 클릭하세요</sys:String>
     <sys:String x:Key="AccountDetails_HardwareCapFormat">모델 한도 {0}</sys:String>
@@ -513,6 +512,7 @@
     <sys:String x:Key="Projects_ImportingStatus">메모리 저장소 가져오는 중…</sys:String>
     <sys:String x:Key="Projects_CloningStatusFormat">"{0}" 복사 중…</sys:String>
     <sys:String x:Key="Projects_StatusRunningFormat">실행 중 (PID: {0})</sys:String>
+    <sys:String x:Key="Projects_StatusRunningShort">실행 중</sys:String>
     <sys:String x:Key="Projects_StatusIdle">실행 중 아님</sys:String>
     <sys:String x:Key="Projects_ConvoCountFormat">대화: {0}개</sys:String>
     <sys:String x:Key="Projects_NoConvo">대화 없음</sys:String>

@@ -629,7 +629,6 @@
                                         TextChanged="OnProjectsSearchTextChanged"
                                         VerticalAlignment="Center"/>
                         </Grid>
-                        <TextBlock Text="{DynamicResource Projects_Desc}" Style="{StaticResource FluentCaptionStyle}"/>
                     </StackPanel>
 
                     <ListView AutomationProperties.AutomationId="ProjectsListView" Grid.Row="1" x:Name="ProjectsListView"
@@ -726,9 +725,9 @@
                                             <StackPanel Orientation="Horizontal" Margin="0,5,0,0" ClipToBounds="True">
                                                 <Border Style="{StaticResource FluentBadgeBorderStyle}"
                                                         Padding="7,1" Margin="0,0,8,0"
-                                                        Background="{DynamicResource BrandAccentFillSoftBrush}"
+                                                        Background="{DynamicResource SubtleFillColorSecondaryBrush}"
                                                         VerticalAlignment="Center">
-                                                    <TextBlock Text="{Binding ConvoCountText}" FontSize="11" FontWeight="SemiBold" Foreground="{DynamicResource BrandAccentTextBrush}"/>
+                                                    <TextBlock Text="{Binding ConvoCountText}" FontSize="11" FontWeight="SemiBold" Foreground="{DynamicResource TextFillColorPrimaryBrush}" Opacity="0.78"/>
                                                 </Border>
                                                 <TextBlock Text="{Binding BoundInstancesText}" FontSize="11.5" Foreground="{DynamicResource TextFillColorPrimaryBrush}" Opacity="0.72"
                                                            VerticalAlignment="Center" Margin="0,0,10,0"
@@ -785,7 +784,6 @@
                                 <ui:Button AutomationProperties.AutomationId="ToolsRefreshBtn" Content="{DynamicResource Tools_RefreshBtn}" Click="OnRefreshToolsClicked" Appearance="Secondary" Icon="{ui:SymbolIcon Symbol=ArrowSync24}"/>
                             </StackPanel>
                         </Grid>
-                        <TextBlock Text="{DynamicResource Tools_Desc}" Style="{StaticResource FluentCaptionStyle}"/>
                     </StackPanel>
                     <!-- Must be stock TabControl/TabItem: WPF-UI implicit styles match exact type, a subclass falls back to the classic template -->
                     <TabControl Grid.Row="1" x:Name="ToolsTabs"
@@ -1000,7 +998,7 @@
                                     BorderBrush="{DynamicResource ControlStrokeColorDefaultBrush}"
                                     BorderThickness="1"
                                     Margin="0,0,0,12" Padding="18,16">
-                                <StackPanel>
+                                <StackPanel MaxWidth="620" HorizontalAlignment="Left">
                                     <StackPanel Orientation="Horizontal" Margin="0,0,0,14">
                                         <ui:SymbolIcon Symbol="Settings24" FontSize="16" Foreground="{DynamicResource BrandAccentBrush}" Margin="0,0,8,0" VerticalAlignment="Center"/>
                                         <TextBlock Text="{DynamicResource Proxy_ParamsCardTitle}" Style="{StaticResource FluentSectionTitleStyle}" VerticalAlignment="Center"/>
@@ -1050,7 +1048,7 @@
                                     BorderBrush="{DynamicResource ControlStrokeColorDefaultBrush}"
                                     BorderThickness="1"
                                     Margin="0,0,0,12" Padding="18,16">
-                                <StackPanel>
+                                <StackPanel MaxWidth="620" HorizontalAlignment="Left">
                                     <StackPanel Orientation="Horizontal" Margin="0,0,0,14">
                                         <ui:SymbolIcon Symbol="Password24" FontSize="16" Foreground="{DynamicResource BrandAccentBrush}" Margin="0,0,8,0" VerticalAlignment="Center"/>
                                         <TextBlock Text="{DynamicResource Proxy_AuthCardTitle}" Style="{StaticResource FluentSectionTitleStyle}" VerticalAlignment="Center"/>
@@ -1188,23 +1186,17 @@
                                             <TextBlock Text="{Binding PrimaryName}" Style="{StaticResource FluentBodyStrongStyle}" FontSize="14" TextTrimming="CharacterEllipsis"/>
                                             <Border HorizontalAlignment="Left" Margin="0,4,0,0"
                                                     Style="{StaticResource FluentBadgeBorderStyle}"
-                                                    Padding="6,1"
-                                                    Background="{DynamicResource BrandAccentFillStrongerBrush}"
+                                                    Padding="7,1"
+                                                    Background="{DynamicResource SubtleFillColorSecondaryBrush}"
                                                     Visibility="{Binding ShowTierBadge, Converter={StaticResource BoolToVisibility}}">
                                                 <TextBlock Text="{Binding TierBadgeText}" FontSize="10.5" FontWeight="SemiBold"
-                                                           Foreground="{DynamicResource BrandAccentTextBrush}" TextTrimming="CharacterEllipsis"/>
+                                                           Foreground="{DynamicResource TextFillColorPrimaryBrush}" Opacity="0.72" TextTrimming="CharacterEllipsis"/>
                                             </Border>
                                         </StackPanel>
 
                                         <StackPanel Grid.Column="1" VerticalAlignment="Center" Margin="12,0,12,0" ClipToBounds="True">
-                                            <!-- Star column lets the long quota summary ellipsize -->
-                                            <Grid>
-                                                <Grid.ColumnDefinitions>
-                                                    <ColumnDefinition Width="Auto"/>
-                                                    <ColumnDefinition Width="Auto"/>
-                                                    <ColumnDefinition Width="*"/>
-                                                </Grid.ColumnDefinitions>
-                                                <Ellipse Grid.Column="0" Width="6" Height="6" VerticalAlignment="Center" Margin="0,0,6,0">
+                                            <StackPanel Orientation="Horizontal" VerticalAlignment="Center">
+                                                <Ellipse Width="6" Height="6" VerticalAlignment="Center" Margin="0,0,6,0">
                                                     <Ellipse.Style>
                                                         <Style TargetType="Ellipse">
                                                             <Setter Property="Fill" Value="{DynamicResource StatusSuccessBrush}"/>
@@ -1216,7 +1208,7 @@
                                                         </Style>
                                                     </Ellipse.Style>
                                                 </Ellipse>
-                                                <TextBlock Grid.Column="1" Text="{Binding StatusText}" FontWeight="SemiBold" FontSize="12" VerticalAlignment="Center">
+                                                <TextBlock Text="{Binding StatusText}" FontWeight="SemiBold" FontSize="12" VerticalAlignment="Center">
                                                     <TextBlock.Style>
                                                         <Style TargetType="TextBlock">
                                                             <Setter Property="Foreground" Value="{DynamicResource StatusSuccessBrush}"/>
@@ -1228,14 +1220,23 @@
                                                         </Style>
                                                     </TextBlock.Style>
                                                 </TextBlock>
-                                                <TextBlock Grid.Column="2" Text="{Binding QuotaSummaryText}" ToolTip="{Binding QuotaSummaryText}" FontSize="11.5" Opacity="0.88" Foreground="{DynamicResource BrandAccentTextBrush}" VerticalAlignment="Center" Margin="12,0,0,0"
-                                                           Visibility="{Binding ShowQuotaSummary, Converter={StaticResource BoolToVisibility}}"
-                                                           TextWrapping="NoWrap" TextTrimming="CharacterEllipsis"/>
-                                            </Grid>
-                                            <TextBlock Text="{Binding BoundInstanceSubtitle}" FontSize="11.5" Foreground="{DynamicResource TextFillColorPrimaryBrush}" Opacity="0.62" Margin="12,3,0,0" Visibility="{Binding ShowBoundInstanceSubtitle, Converter={StaticResource BoolToVisibility}}" TextTrimming="CharacterEllipsis"/>
+                                                <TextBlock Text="{Binding BoundInstanceSubtitle}" FontSize="11.5" Foreground="{DynamicResource TextFillColorPrimaryBrush}" Opacity="0.55" Margin="10,0,0,0" VerticalAlignment="Center" Visibility="{Binding ShowBoundInstanceSubtitle, Converter={StaticResource BoolToVisibility}}" TextTrimming="CharacterEllipsis"/>
+                                            </StackPanel>
+                                            <TextBlock Text="{Binding QuotaSummaryText}" ToolTip="{Binding QuotaSummaryText}" FontSize="11.5" FontFamily="Consolas" Foreground="{DynamicResource TextFillColorPrimaryBrush}" Opacity="0.78" Margin="12,4,0,0"
+                                                       Visibility="{Binding ShowQuotaSummary, Converter={StaticResource BoolToVisibility}}"
+                                                       TextWrapping="NoWrap" TextTrimming="CharacterEllipsis"/>
                                         </StackPanel>
 
                                         <StackPanel Grid.Column="2" Orientation="Horizontal" HorizontalAlignment="Right" VerticalAlignment="Center">
+                                            <ui:Button AutomationProperties.AutomationId="AccountRowUnlock" Content="{DynamicResource Accounts_UnlockBtn}" 
+                                                       Click="OnUnlockAccountClicked" 
+                                                       Tag="{Binding Id}" 
+                                                       Appearance="Secondary"
+                                                       Foreground="{DynamicResource StatusCautionBrush}"
+                                                       Visibility="{Binding ShowUnlock, Converter={StaticResource BoolToVisibility}}" 
+                                                       Margin="0,0,8,0"
+                                                       Padding="10,5"
+                                                       Icon="{ui:SymbolIcon Symbol=LockOpen24}"/>
                                             <ui:Button AutomationProperties.AutomationId="AccountRowRefreshToken" AutomationProperties.Name="{DynamicResource Accounts_RefreshTokenTip}" ToolTip="{DynamicResource Accounts_RefreshTokenTip}" 
                                                        Click="OnRefreshTokenClicked" 
                                                        Tag="{Binding Id}" 
@@ -1250,14 +1251,6 @@
                                                        Margin="0,0,8,0"
                                                        Padding="8,5"
                                                        Icon="{ui:SymbolIcon Symbol=Info24}"/>
-                                            <ui:Button AutomationProperties.AutomationId="AccountRowUnlock" Content="{DynamicResource Accounts_UnlockBtn}" 
-                                                       Click="OnUnlockAccountClicked" 
-                                                       Tag="{Binding Id}" 
-                                                       Appearance="Caution" 
-                                                       Visibility="{Binding ShowUnlock, Converter={StaticResource BoolToVisibility}}" 
-                                                       Margin="0,0,8,0"
-                                                       Padding="10,5"
-                                                       Icon="{ui:SymbolIcon Symbol=LockOpen24}"/>
                                             <ui:Button AutomationProperties.AutomationId="AccountRowDelete" AutomationProperties.Name="{DynamicResource Common_Delete}" ToolTip="{DynamicResource Common_Delete}" 
                                                        Click="OnDeleteAccountClicked" 
                                                        Tag="{Binding Id}" 
@@ -1342,6 +1335,7 @@
 
                                     <Border Height="1" Background="{DynamicResource ControlStrokeColorDefaultBrush}" Opacity="0.35" Margin="0,2,0,14"/>
 
+                                    <StackPanel MaxWidth="560" HorizontalAlignment="Left">
                                     <Grid Margin="0,0,0,12">
                                         <Grid.ColumnDefinitions>
                                             <ColumnDefinition Width="140"/>
@@ -1425,6 +1419,7 @@
                                                 VerticalAlignment="Center"/>
                                         <TextBlock Grid.Column="2" x:Name="NoiseBaseLabel" Text="35%" Foreground="{DynamicResource TextFillColorPrimaryBrush}" VerticalAlignment="Center" HorizontalAlignment="Right" FontWeight="SemiBold"/>
                                     </Grid>
+                                    </StackPanel>
 
                                 </StackPanel>
                             </Border>

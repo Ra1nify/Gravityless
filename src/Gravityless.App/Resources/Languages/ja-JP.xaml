@@ -156,13 +156,12 @@
     <sys:String x:Key="AccountDetails_WindowFormat">{0} ウィンドウ</sys:String>
     <sys:String x:Key="AccountDetails_GeminiPool">Gemini プール (Pro &amp; Flash)</sys:String>
     <sys:String x:Key="AccountDetails_ClaudeGptPool">Claude &amp; GPT プール (Sonnet / GPT)</sys:String>
-    <sys:String x:Key="AccountDetails_ArgonPool">Gemini 4 Argon (実験的)</sys:String>
     <sys:String x:Key="AccountDetails_NoWindowData">API から返されませんでした (null)</sys:String>
-    <sys:String x:Key="AccountDetails_ArgonNoEntitlement">このアカウントには Argon の利用資格がありません (API が null を返しました)</sys:String>
     <sys:String x:Key="AccountDetails_ExperimentalBadge">実験的</sys:String>
     <sys:String x:Key="AccountDetails_QuotaSyncWarningPrefix">クォータ同期の問題: {0}</sys:String>
     <sys:String x:Key="AccountDetails_TierFormat">アカウントティア: {0}</sys:String>
     <sys:String x:Key="AccountDetails_CreditsFormat">クレジットしきい値: {0}</sys:String>
+    <sys:String x:Key="AccountDetails_BankedResetsFormat">保存リセット: {0}</sys:String>
     <sys:String x:Key="AccountDetails_ModelSpecsHeader">モデルコンテキストと Checkpointer の上限</sys:String>
     <sys:String x:Key="AccountDetails_ModelSpecsEmpty">下の「トークンとクォータを更新」をクリックしてモデルの上限と圧縮しきい値を読み込みます</sys:String>
     <sys:String x:Key="AccountDetails_HardwareCapFormat">モデル上限 {0}</sys:String>
@@ -513,6 +512,7 @@
     <sys:String x:Key="Projects_ImportingStatus">メモリストアをインポート中…</sys:String>
     <sys:String x:Key="Projects_CloningStatusFormat">「{0}」をコピー中…</sys:String>
     <sys:String x:Key="Projects_StatusRunningFormat">実行中 (PID: {0})</sys:String>
+    <sys:String x:Key="Projects_StatusRunningShort">実行中</sys:String>
     <sys:String x:Key="Projects_StatusIdle">停止中</sys:String>
     <sys:String x:Key="Projects_ConvoCountFormat">会話数: {0}</sys:String>
     <sys:String x:Key="Projects_NoConvo">会話なし</sys:String>

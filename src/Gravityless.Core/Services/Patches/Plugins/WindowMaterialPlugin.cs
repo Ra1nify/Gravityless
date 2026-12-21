@@ -327,7 +327,7 @@ module.exports = {
 
             const blurCss = nA <= 0 && nB <= 0 ? '' : `
 [role="menu"],
-[role="dialog"]:not(#gl-ctx-flyout),
+[role="dialog"],
 [role="alertdialog"],
 [role="listbox"]:not([aria-label="Typeahead menu"]),
 [aria-modal="true"],
@@ -532,7 +532,7 @@ body[data-agy-theme] .quick-input-widget.surface-glass,
     -webkit-backdrop-filter: blur(28px) saturate(1.8) !important;
 }
 
-[role="dialog"]:not(#gl-ctx-flyout),
+[role="dialog"],
 [role="alertdialog"],
 [aria-modal="true"],
 [data-testid="bottom-sheet"],
@@ -597,7 +597,7 @@ ${blurCss}
     box-shadow: inset 0 0 0 1px var(--gl-stroke-flyout), var(--gl-shadow-tooltip) !important;
 }
 
-[role="dialog"]:not(#gl-ctx-flyout),
+[role="dialog"],
 [aria-modal="true"],
 [data-testid="bottom-sheet"],
 .agy-dialog,

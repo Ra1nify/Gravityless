@@ -337,7 +337,9 @@ public class GravitylessDaemon : IDisposable
                 LocalesDir = Path.Combine(_baseDir, "locales")
             };
             var json = JsonSerializer.Serialize(config, new JsonSerializerOptions { WriteIndented = true });
-            File.WriteAllText(_themeConfigFile, json, Encoding.UTF8);
+            var tempFile = _themeConfigFile + ".tmp";
+            File.WriteAllText(tempFile, json, Encoding.UTF8);
+            File.Move(tempFile, _themeConfigFile, overwrite: true);
         }
         catch (Exception ex) { DiagLog.Swallowed("daemon.theme-save", ex); }
     }

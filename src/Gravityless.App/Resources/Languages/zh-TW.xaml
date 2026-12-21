@@ -126,7 +126,7 @@
     <sys:String x:Key="Proxy_HostLabel">主機名/IP:</sys:String>
     <sys:String x:Key="Proxy_PortLabel">連接埠號:</sys:String>
     <sys:String x:Key="Proxy_BypassLabel">直連白名單:</sys:String>
-    <sys:String x:Key="Proxy_TestBtn">連通性測試 (雙向探測 Gemini / Antigravity)</sys:String>
+    <sys:String x:Key="Proxy_TestBtn">連線測試</sys:String>
     <sys:String x:Key="Proxy_SaveBtn">儲存并應用</sys:String>
     <sys:String x:Key="Proxy_AuthCardTitle">身份驗證 (可選)</sys:String>
     <sys:String x:Key="Proxy_UsernameLabel">用戶名:</sys:String>
@@ -134,9 +134,9 @@
 
     <!-- Accounts View -->
     <sys:String x:Key="Accounts_CaptureBtn">沙盒捕獲帳號</sys:String>
-    <sys:String x:Key="Accounts_UnlockAllBtn">重置全部互斥鎖</sys:String>
+    <sys:String x:Key="Accounts_UnlockAllBtn">釋放全部鎖</sys:String>
     <sys:String x:Key="Accounts_UnlockBtn">解除鎖定</sys:String>
-    <sys:String x:Key="Accounts_RefreshAllTokensBtn">重新整理全部 Token 與配額</sys:String>
+    <sys:String x:Key="Accounts_RefreshAllTokensBtn">全部重新整理</sys:String>
     <sys:String x:Key="Accounts_RefreshTokenTip">重新整理 Token 與配額</sys:String>
     <sys:String x:Key="Accounts_DetailsTip">查看帳號詳細資料</sys:String>
     <sys:String x:Key="AccountDetails_Title">帳號詳細資料與設備指紋</sys:String>
@@ -156,13 +156,12 @@
     <sys:String x:Key="AccountDetails_WindowFormat">{0} 周期視窗</sys:String>
     <sys:String x:Key="AccountDetails_GeminiPool">Gemini 算力池 (Pro &amp; Flash)</sys:String>
     <sys:String x:Key="AccountDetails_ClaudeGptPool">Claude &amp; GPT 算力池 (Sonnet / GPT)</sys:String>
-    <sys:String x:Key="AccountDetails_ArgonPool">Gemini 4 Argon (實驗性配額)</sys:String>
     <sys:String x:Key="AccountDetails_NoWindowData">接口未返回該視窗數據 (null)</sys:String>
-    <sys:String x:Key="AccountDetails_ArgonNoEntitlement">目前帳號暫未開通 Argon 權能，接口返回 null</sys:String>
     <sys:String x:Key="AccountDetails_ExperimentalBadge">實驗性</sys:String>
     <sys:String x:Key="AccountDetails_QuotaSyncWarningPrefix">配額同步異常: {0}</sys:String>
     <sys:String x:Key="AccountDetails_TierFormat">帳號層級: {0}</sys:String>
     <sys:String x:Key="AccountDetails_CreditsFormat">Credits 門檻: {0}</sys:String>
+    <sys:String x:Key="AccountDetails_BankedResetsFormat">儲存重設卡: {0}</sys:String>
     <sys:String x:Key="AccountDetails_ModelSpecsHeader">模型上下文與 Checkpointer 壓縮閾值</sys:String>
     <sys:String x:Key="AccountDetails_ModelSpecsEmpty">點擊下方「重新整理 Token 與配額」后展示服務端下發的模型上限與壓縮閾值</sys:String>
     <sys:String x:Key="AccountDetails_HardwareCapFormat">硬件上限 {0}</sys:String>
@@ -174,10 +173,10 @@
     <!-- Appearance View -->
     <sys:String x:Key="Appearance_MicaCardTitle">視覺設計</sys:String>
     <sys:String x:Key="Appearance_MicaDesc">立即應用到所有視窗。</sys:String>
-    <sys:String x:Key="Appearance_MaterialLabel">材質:</sys:String>
+    <sys:String x:Key="Appearance_MaterialLabel">材質</sys:String>
     <sys:String x:Key="Appearance_MaterialMica">Mica</sys:String>
     <sys:String x:Key="Appearance_MaterialTabbed">Mica Alt（Tabbed）</sys:String>
-    <sys:String x:Key="Appearance_OpacityLabel">主視窗透明度:</sys:String>
+    <sys:String x:Key="Appearance_OpacityLabel">主視窗透明度</sys:String>
     <sys:String x:Key="Appearance_PopupOpacityLabel">彈窗透明度:</sys:String>
 
     <!-- Language View -->
@@ -513,6 +512,7 @@
     <sys:String x:Key="Projects_ImportingStatus">匯入記憶庫…</sys:String>
     <sys:String x:Key="Projects_CloningStatusFormat">複製「{0}」…</sys:String>
     <sys:String x:Key="Projects_StatusRunningFormat">運行中 (PID: {0})</sys:String>
+    <sys:String x:Key="Projects_StatusRunningShort">執行中</sys:String>
     <sys:String x:Key="Projects_StatusIdle">未運行</sys:String>
     <sys:String x:Key="Projects_ConvoCountFormat">會話: {0}</sys:String>
     <sys:String x:Key="Projects_NoConvo">無會話</sys:String>
@@ -562,7 +562,7 @@
     <sys:String x:Key="Accounts_CaptureStage2">等待瀏覽器登錄…</sys:String>
     <sys:String x:Key="Accounts_CaptureStage3">憑據已捕獲，正在收尾…</sys:String>
     <sys:String x:Key="Nav_ToggleTip">展開或收起側邊欄</sys:String>
-    <sys:String x:Key="Appearance_ThemeLabel">主題:</sys:String>
+    <sys:String x:Key="Appearance_ThemeLabel">主題</sys:String>
     <sys:String x:Key="Appearance_ThemeAuto">自動</sys:String>
     <sys:String x:Key="Appearance_ThemeLight">淺色</sys:String>
     <sys:String x:Key="Appearance_ThemeDark">深色</sys:String>

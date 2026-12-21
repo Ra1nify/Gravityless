@@ -2688,8 +2688,8 @@ public partial class MainWindow
 
             var installed = _engineService.DetectManagedEngine();
             var doneDetail = installed.IsAvailable
-                ? $"{LocalizationService.GetString("CloudUpdate_InstallSuccess", "Managed 核心已部署。")} (v{installed.Version})"
-                : LocalizationService.GetString("CloudUpdate_InstallSuccess", "Managed 核心已部署。");
+                ? $"{LocalizationService.GetString("CloudUpdate_InstallSuccess", "托管核心已部署。")} (v{installed.Version})"
+                : LocalizationService.GetString("CloudUpdate_InstallSuccess", "托管核心已部署。");
 
             SetUpdateStage(
                 LocalizationService.GetString("CloudUpdate_InstallDoneTitle", "安装完成"),
@@ -3298,7 +3298,7 @@ public class ProjectDisplayItem
     public bool HasBoundInstances => !string.IsNullOrEmpty(BoundInstancesText);
 
     public string StatusText => _project.IsRunning
-        ? string.Format(LocalizationService.GetString("Projects_StatusRunningFormat", "运行中 (PID: {0})"), _project.ProcessId)
+        ? LocalizationService.GetString("Projects_StatusRunningShort", "运行中")
         : LocalizationService.GetString("Projects_StatusIdle", "未运行");
     public bool IsRunning => _project.IsRunning;
 

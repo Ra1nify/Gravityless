@@ -103,12 +103,6 @@ public class AccountProfile
     public double? Claude7dFraction { get; set; }
     public DateTime? Claude7dResetTime { get; set; }
 
-    /// <summary>Experimental Gemini 4 Argon quota windows; stay null when the account lacks Argon entitlement.</summary>
-    public double? Argon5hFraction { get; set; }
-    public DateTime? Argon5hResetTime { get; set; }
-    public double? Argon7dFraction { get; set; }
-    public DateTime? Argon7dResetTime { get; set; }
-
     /// <summary>Structured field-matched quota pools returned by Google CloudCode.</summary>
     public List<QuotaGroupInfo> QuotaGroups { get; set; } = new();
 
@@ -118,6 +112,8 @@ public class AccountProfile
     public string? RegionCode { get; set; }
     public bool? TelemetryEnabled { get; set; }
     public List<AccountCreditInfo> AvailableCredits { get; set; } = new();
+    public List<BankedQuotaResetInfo> BankedResets { get; set; } = new();
+    public List<ModelAvailabilityInfo> ModelAvailabilities { get; set; } = new();
     public List<ModelContextSpec> ModelSpecs { get; set; } = new();
     public string? QuotaSummaryDescription { get; set; }
     public string? QuotaLastError { get; set; }
@@ -154,6 +150,20 @@ public class AccountProfile
         return string.Join(", ", items);
     }
 
+    public string FormatBankedResetsSummary()
+    {
+        if (BankedResets == null || BankedResets.Count == 0) return string.Empty;
+        var items = new List<string>();
+        foreach (var r in BankedResets)
+        {
+            var label = !string.IsNullOrWhiteSpace(r.DisplayLabel) ? r.DisplayLabel : r.ResetId;
+            if (string.IsNullOrWhiteSpace(label)) continue;
+            var count = r.RemainingCount > 0 ? $" x{r.RemainingCount}" : string.Empty;
+            items.Add($"{label}{count}");
+        }
+        return string.Join(", ", items);
+    }
+
     public DateTime? QuotaLastFetchedAt { get; set; }
     public string? QuotaRawText { get; set; }
 
@@ -170,19 +180,6 @@ public class AccountProfile
 
     [System.Text.Json.Serialization.JsonIgnore]
     public DateTime? ClaudeGptResetTime => Claude5hResetTime ?? Claude7dResetTime;
-
-    [System.Text.Json.Serialization.JsonIgnore]
-    public double? ArgonRemainingFraction =>
-        CombineMinFraction(Argon5hFraction, Argon7dFraction);
-
-    [System.Text.Json.Serialization.JsonIgnore]
-    public DateTime? ArgonResetTime => Argon5hResetTime ?? Argon7dResetTime;
-
-    [System.Text.Json.Serialization.JsonIgnore]
-    public bool HasArgonEntitlement =>
-        Argon5hFraction.HasValue
-        || Argon7dFraction.HasValue
-        || QuotaGroups.Any(g => string.Equals(g.PoolKey, "argon", StringComparison.OrdinalIgnoreCase) && g.HasAnyQuota);
 
     /// <summary>
     /// Returns the field-matched quota pools, or reconstructs them from legacy scalar fields when
@@ -220,18 +217,6 @@ public class AccountProfile
                 WeeklyResetTime = Claude7dResetTime
             });
         }
-        if (Argon5hFraction.HasValue || Argon7dFraction.HasValue)
-        {
-            fallback.Add(new QuotaGroupInfo
-            {
-                PoolKey = "argon",
-                Name = "Gemini 4 Argon",
-                FiveHourFraction = Argon5hFraction,
-                FiveHourResetTime = Argon5hResetTime,
-                WeeklyFraction = Argon7dFraction,
-                WeeklyResetTime = Argon7dResetTime
-            });
-        }
         return fallback;
     }
 
@@ -255,7 +240,6 @@ public class AccountProfile
                 {
                     "gemini" => "Gemini",
                     "claude_gpt" => "Claude",
-                    "argon" => "Argon",
                     _ => group.Name
                 };
                 parts.Add($"{shortLabel}: {summary}");

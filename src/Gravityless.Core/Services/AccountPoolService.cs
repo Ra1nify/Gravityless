@@ -300,7 +300,7 @@ public class AccountPoolService
     public const string KeyringUnavailableMarkerFileName = "antigravity-keyring-unavailable";
     public const string UnifiedSessionFlagFileName = "antigravity-unified-session";
 
-    private const string FallbackAntigravityVersion = "2.41.1";
+    private const string FallbackAntigravityVersion = "2.42.0";
     private static readonly object OAuthClientFileLock = new();
     public static string DefaultUserAgent => FormatAntigravityHubUserAgent(ResolveAntigravityVersion(null));
 
@@ -779,7 +779,7 @@ public class AccountPoolService
         InjectAccountToGeminiDir(accDir, acc);
 
         return quotaOk
-            ? (true, true, acc.HasArgonEntitlement ? "Token 刷新成功！模型配额已同步就绪（含 Argon）。" : "Token 刷新成功！模型配额已同步就绪。")
+            ? (true, true, "Token 刷新成功！模型配额已同步就绪。")
             : (true, false, $"Token 刷新成功，但配额查询失败: {quotaMsg}");
     }
 
@@ -995,7 +995,7 @@ public class AccountPoolService
     /// Resolves the Antigravity client version sent in the <c>User-Agent</c> header.
     /// Reads <c>core/resources/app/package.json</c> when present and compares against the
     /// compiled <see cref="AppVersion"/>, ensuring Google CloudCode never strips newer quota
-    /// groups (such as Gemini or Argon) due to an outdated or test fallback version string.
+    /// groups (such as Gemini or Claude) due to an outdated or test fallback version string.
     /// </summary>
     public static string ResolveAntigravityVersion(string? baseDir = null)
     {
@@ -1149,45 +1149,12 @@ public class AccountPoolService
                 ? "{}"
                 : JsonSerializer.Serialize(new { project = projectId });
 
-            string? availableModelsBody = null;
-
-            // 4. Experimental Argon probe: when summary lacks an Argon pool, inspect fetchAvailableModels
-            //    (non-fatal; accounts without Argon entitlement keep Argon* = null cleanly).
-            if (parsed.ArgonGroup == null)
+            // 4. Fetch per-model context/checkpointer thresholds and account region/settings (non-fatal).
+            var (mOk, _, mBody, _) = await SendCloudCodePostAsync(
+                client, usedBaseUrl + FetchAvailableModelsPath, accessToken, projectPayload, cancellationToken, maxAttempts: 1);
+            if (mOk && !string.IsNullOrWhiteSpace(mBody))
             {
-                var (mOk, _, mBody, _) = await SendCloudCodePostAsync(
-                    client, usedBaseUrl + FetchAvailableModelsPath, accessToken, projectPayload, cancellationToken, maxAttempts: 1);
-                if (mOk && !string.IsNullOrWhiteSpace(mBody))
-                {
-                    availableModelsBody = mBody;
-                    MergeArgonQuotaFromPayload(parsed, mBody, "fetchAvailableModels");
-                }
-
-                if (parsed.ArgonGroup == null)
-                {
-                    var (qOk, _, qBody, _) = await SendCloudCodePostAsync(
-                        client, usedBaseUrl + RetrieveUserQuotaPath, accessToken, projectPayload, cancellationToken, maxAttempts: 1);
-                    if (qOk && !string.IsNullOrWhiteSpace(qBody))
-                    {
-                        MergeArgonQuotaFromPayload(parsed, qBody, "retrieveUserQuota");
-                    }
-                }
-            }
-
-            // 4b. Fetch per-model context/checkpointer thresholds and account region/settings (non-fatal).
-            if (string.IsNullOrWhiteSpace(availableModelsBody))
-            {
-                var (mOk2, _, mBody2, _) = await SendCloudCodePostAsync(
-                    client, usedBaseUrl + FetchAvailableModelsPath, accessToken, projectPayload, cancellationToken, maxAttempts: 1);
-                if (mOk2 && !string.IsNullOrWhiteSpace(mBody2))
-                {
-                    availableModelsBody = mBody2;
-                }
-            }
-
-            if (!string.IsNullOrWhiteSpace(availableModelsBody))
-            {
-                var specs = ParseModelContextSpecs(availableModelsBody);
+                var specs = ParseModelContextSpecs(mBody);
                 if (specs.Count > 0)
                 {
                     acc.ModelSpecs = specs;
@@ -1218,11 +1185,6 @@ public class AccountPoolService
             acc.Claude7dFraction = parsed.Claude7dFraction;
             acc.Claude7dResetTime = parsed.Claude7dReset;
 
-            acc.Argon5hFraction = parsed.Argon5hFraction;
-            acc.Argon5hResetTime = parsed.Argon5hReset;
-            acc.Argon7dFraction = parsed.Argon7dFraction;
-            acc.Argon7dResetTime = parsed.Argon7dReset;
-
             if (!string.IsNullOrWhiteSpace(assistInfo.TierId))
             {
                 acc.AccountTierId = assistInfo.TierId;
@@ -1243,13 +1205,15 @@ public class AccountPoolService
             {
                 acc.QuotaSummaryDescription = parsed.Description;
             }
+            acc.BankedResets = parsed.BankedResets;
+            acc.ModelAvailabilities = parsed.ModelAvailabilities;
 
             acc.QuotaLastError = null;
             acc.QuotaLastFetchedAt = DateTime.UtcNow;
             acc.QuotaRawText = body;
 
             SaveAccounts();
-            return (true, parsed.ArgonGroup != null ? "模型配额同步成功（含 Argon）" : "模型配额同步成功");
+            return (true, "模型配额同步成功");
         }
         catch (Exception ex)
         {
@@ -1865,7 +1829,59 @@ public class AccountPoolService
             // Path C: fetchAvailableModels response (models map -> per-model quotaInfo).
             if (root["models"] is JsonObject modelsObj)
             {
-                ParseModelsObjectIntoResult(result, modelsObj, utcNow, argonOnly: false, sourceEndpoint: sourceEndpoint);
+                ParseModelsObjectIntoResult(result, modelsObj, utcNow, sourceEndpoint: sourceEndpoint);
+            }
+
+            // Parse banked quota resets and model availabilities added in 2.42.0.
+            var bankedNode = root["bankedResets"] as JsonArray ?? root["banked_resets"] as JsonArray;
+            if (bankedNode != null)
+            {
+                foreach (var item in bankedNode)
+                {
+                    if (item is not JsonObject obj) continue;
+                    var info = new BankedQuotaResetInfo
+                    {
+                        ResetId = obj["resetId"]?.ToString() ?? obj["reset_id"]?.ToString() ?? string.Empty,
+                        DisplayLabel = obj["displayLabel"]?.ToString() ?? obj["display_label"]?.ToString() ?? string.Empty,
+                        Claimable = TryReadBool(obj["claimable"]) ?? false,
+                        IneligibleReason = obj["ineligibleReason"]?.ToString() ?? obj["ineligible_reason"]?.ToString() ?? string.Empty,
+                    };
+                    if (int.TryParse(obj["remainingCount"]?.ToString() ?? obj["remaining_count"]?.ToString(), out var rc))
+                    {
+                        info.RemainingCount = rc;
+                    }
+                    var expStr = obj["expireTime"]?.ToString() ?? obj["expire_time"]?.ToString();
+                    if (!string.IsNullOrWhiteSpace(expStr)
+                        && DateTime.TryParse(expStr, System.Globalization.CultureInfo.InvariantCulture, System.Globalization.DateTimeStyles.AdjustToUniversal | System.Globalization.DateTimeStyles.AssumeUniversal, out var expDt))
+                    {
+                        info.ExpireTime = expDt;
+                    }
+                    var bucketArr = obj["bucketIds"] as JsonArray ?? obj["bucket_ids"] as JsonArray;
+                    if (bucketArr != null)
+                    {
+                        foreach (var b in bucketArr)
+                        {
+                            var id = b?.ToString();
+                            if (!string.IsNullOrWhiteSpace(id)) info.BucketIds.Add(id);
+                        }
+                    }
+                    result.BankedResets.Add(info);
+                }
+            }
+
+            var availNode = root["modelAvailabilities"] as JsonObject ?? root["model_availabilities"] as JsonObject;
+            if (availNode != null)
+            {
+                foreach (var kv in availNode)
+                {
+                    if (kv.Value is not JsonObject obj) continue;
+                    result.ModelAvailabilities.Add(new ModelAvailabilityInfo
+                    {
+                        ModelId = kv.Key,
+                        State = obj["state"]?.ToString() ?? string.Empty,
+                        Explanation = obj["explanation"]?.ToString() ?? string.Empty
+                    });
+                }
             }
         }
         catch { }
@@ -1874,86 +1890,10 @@ public class AccountPoolService
         return result;
     }
 
-    /// <summary>
-    /// Extracts only experimental Argon entries from a fallback <c>fetchAvailableModels</c> or
-    /// <c>retrieveUserQuota</c> payload without disturbing existing summary groups.
-    /// </summary>
-    public static void MergeArgonQuotaFromPayload(
-        AccountQuotaParsedResult result,
-        string payloadJson,
-        string sourceEndpoint)
-    {
-        if (string.IsNullOrWhiteSpace(payloadJson)) return;
-        try
-        {
-            var root = JsonNode.Parse(payloadJson);
-            if (root == null) return;
-
-            var utcNow = DateTime.UtcNow;
-
-            if (root["groups"] is JsonArray groupsNode)
-            {
-                foreach (var grp in groupsNode)
-                {
-                    if (grp == null) continue;
-                    var rawName = grp["displayName"]?.ToString() ?? grp["name"]?.ToString() ?? string.Empty;
-                    var rawDesc = grp["description"]?.ToString() ?? string.Empty;
-                    var buckets = grp["buckets"] as JsonArray;
-                    var hint = buckets == null
-                        ? string.Empty
-                        : string.Join(" ", buckets.OfType<JsonNode>().Select(b => b["bucketId"]?.ToString() ?? b["modelId"]?.ToString() ?? string.Empty));
-
-                    var (poolKey, canonicalName) = ClassifyPool(rawName, rawDesc, hint);
-                    if (poolKey != "argon") continue;
-
-                    var group = GetOrCreateGroup(result, poolKey, canonicalName, rawDesc, sourceEndpoint);
-                    if (buckets != null)
-                    {
-                        foreach (var b in buckets)
-                        {
-                            if (b == null) continue;
-                            var (bucketInfo, windowKind) = ExtractBucketInfo(b, utcNow);
-                            AddBucketToGroup(group, bucketInfo, windowKind);
-                        }
-                    }
-                }
-            }
-
-            if (root["buckets"] is JsonArray bucketsNode)
-            {
-                foreach (var item in bucketsNode)
-                {
-                    if (item == null) continue;
-                    var id = item["modelId"]?.ToString() ?? item["model_id"]?.ToString() ?? item["bucketId"]?.ToString() ?? string.Empty;
-                    var dn = item["displayName"]?.ToString() ?? string.Empty;
-                    if (ShouldSkipInternalModel(id)) continue;
-
-                    var (poolKey, canonicalName) = ClassifyPool(id, dn, id);
-                    if (poolKey != "argon") continue;
-
-                    var group = GetOrCreateGroup(result, poolKey, canonicalName, string.Empty, sourceEndpoint);
-                    var (bucketInfo, windowKind) = ExtractBucketInfo(item, utcNow);
-                    AddBucketToGroup(group, bucketInfo, windowKind);
-                }
-            }
-
-            if (root["models"] is JsonObject modelsObj)
-            {
-                ParseModelsObjectIntoResult(result, modelsObj, utcNow, argonOnly: true, sourceEndpoint: sourceEndpoint);
-            }
-
-            // Discard synthesized empty Argon group if no numeric quota values existed.
-            result.Groups.RemoveAll(g => g.PoolKey == "argon" && !g.HasAnyQuota);
-            result.SyncLegacyScalarProperties();
-        }
-        catch { }
-    }
-
     private static void ParseModelsObjectIntoResult(
         AccountQuotaParsedResult result,
         JsonObject modelsObj,
         DateTime utcNow,
-        bool argonOnly,
         string sourceEndpoint)
     {
         foreach (var kv in modelsObj)
@@ -1964,7 +1904,6 @@ public class AccountPoolService
 
             var displayName = modelNode["displayName"]?.ToString() ?? string.Empty;
             var (poolKey, canonicalName) = ClassifyPool(modelId, displayName, modelId);
-            if (argonOnly && poolKey != "argon") continue;
 
             var quotaObj = modelNode["quotaInfo"] as JsonObject;
             bool modelDisabled = TryReadBool(modelNode["disabled"] ?? modelNode["isDisabled"]) == true;
@@ -2016,16 +1955,6 @@ public class AccountPoolService
     private static (string poolKey, string canonicalName) ClassifyPool(string primaryName, string description, string bucketHint)
     {
         var combined = $"{primaryName} {description} {bucketHint}".ToLowerInvariant();
-
-        // Check Argon BEFORE Gemini so "Gemini 4 Argon" / "gemini-4-argon" never overwrites Gemini Flash/Pro.
-        if (combined.Contains("argon", StringComparison.Ordinal))
-        {
-            var displayName = !string.IsNullOrWhiteSpace(primaryName) &&
-                              primaryName.Contains("argon", StringComparison.OrdinalIgnoreCase)
-                ? primaryName.Trim()
-                : "Gemini 4 Argon";
-            return ("argon", displayName);
-        }
 
         if (combined.Contains("claude", StringComparison.Ordinal)
             || combined.Contains("gpt", StringComparison.Ordinal)
@@ -2276,9 +2205,8 @@ public class AccountPoolService
     {
         public string? Description { get; set; }
         public List<QuotaGroupInfo> Groups { get; set; } = new();
-
-        public QuotaGroupInfo? ArgonGroup =>
-            Groups.FirstOrDefault(g => string.Equals(g.PoolKey, "argon", StringComparison.OrdinalIgnoreCase));
+        public List<BankedQuotaResetInfo> BankedResets { get; set; } = new();
+        public List<ModelAvailabilityInfo> ModelAvailabilities { get; set; } = new();
 
         public double? Gemini5hFraction { get; set; }
         public DateTime? Gemini5hReset { get; set; }
@@ -2289,11 +2217,6 @@ public class AccountPoolService
         public DateTime? Claude5hReset { get; set; }
         public double? Claude7dFraction { get; set; }
         public DateTime? Claude7dReset { get; set; }
-
-        public double? Argon5hFraction { get; set; }
-        public DateTime? Argon5hReset { get; set; }
-        public double? Argon7dFraction { get; set; }
-        public DateTime? Argon7dReset { get; set; }
 
         public void SyncLegacyScalarProperties()
         {
@@ -2327,22 +2250,6 @@ public class AccountPoolService
                 Claude5hReset = null;
                 Claude7dFraction = null;
                 Claude7dReset = null;
-            }
-
-            var argon = ArgonGroup;
-            if (argon != null)
-            {
-                Argon5hFraction = argon.FiveHourFraction;
-                Argon5hReset = argon.FiveHourResetTime;
-                Argon7dFraction = argon.WeeklyFraction;
-                Argon7dReset = argon.WeeklyResetTime;
-            }
-            else
-            {
-                Argon5hFraction = null;
-                Argon5hReset = null;
-                Argon7dFraction = null;
-                Argon7dReset = null;
             }
         }
     }

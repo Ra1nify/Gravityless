@@ -156,13 +156,12 @@
     <sys:String x:Key="AccountDetails_WindowFormat">Fenêtre {0}</sys:String>
     <sys:String x:Key="AccountDetails_GeminiPool">Pool Gemini (Pro &amp; Flash)</sys:String>
     <sys:String x:Key="AccountDetails_ClaudeGptPool">Pool Claude &amp; GPT (Sonnet / GPT)</sys:String>
-    <sys:String x:Key="AccountDetails_ArgonPool">Gemini 4 Argon (Expérimental)</sys:String>
     <sys:String x:Key="AccountDetails_NoWindowData">Non renvoyé par l'API (null)</sys:String>
-    <sys:String x:Key="AccountDetails_ArgonNoEntitlement">Aucun droit Argon sur ce compte (l'API a renvoyé null)</sys:String>
     <sys:String x:Key="AccountDetails_ExperimentalBadge">Expérimental</sys:String>
     <sys:String x:Key="AccountDetails_QuotaSyncWarningPrefix">Problème de synchronisation des quotas : {0}</sys:String>
     <sys:String x:Key="AccountDetails_TierFormat">Niveau du compte : {0}</sys:String>
     <sys:String x:Key="AccountDetails_CreditsFormat">Seuil de crédits : {0}</sys:String>
+    <sys:String x:Key="AccountDetails_BankedResetsFormat">Réinitialisations stockées : {0}</sys:String>
     <sys:String x:Key="AccountDetails_ModelSpecsHeader">Limites de contexte des modèles &amp; du point de contrôle</sys:String>
     <sys:String x:Key="AccountDetails_ModelSpecsEmpty">Cliquez sur &quot;Actualiser le jeton &amp; le quota&quot; ci-dessous pour charger les limites des modèles et les seuils de compaction</sys:String>
     <sys:String x:Key="AccountDetails_HardwareCapFormat">Plafond modèle {0}</sys:String>
@@ -513,6 +512,7 @@
     <sys:String x:Key="Projects_ImportingStatus">Importation du stockage mémoire…</sys:String>
     <sys:String x:Key="Projects_CloningStatusFormat">Copie de « {0} »…</sys:String>
     <sys:String x:Key="Projects_StatusRunningFormat">En cours (PID : {0})</sys:String>
+    <sys:String x:Key="Projects_StatusRunningShort">Actif</sys:String>
     <sys:String x:Key="Projects_StatusIdle">Arrêté</sys:String>
     <sys:String x:Key="Projects_ConvoCountFormat">Conversations : {0}</sys:String>
     <sys:String x:Key="Projects_NoConvo">Aucune conversation</sys:String>
