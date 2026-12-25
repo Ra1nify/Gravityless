@@ -1192,13 +1192,14 @@ public partial class MainWindow
             }
         }
 
-        // A conflict can mean three different things: this instance is already running, its
-        // account is leased to another instance, or one of its projects is held by another
-        // instance. Only the first can be resolved by restarting, and only the first may
-        // terminate a process. Offering "force" for the others is how a second launch used to
-        // shut down a first one, so the dialog now states the actual reason and only offers the
-        // remedy that fits.
-        if (!_instanceService.LaunchInstance(instId, _currentProxyConfig, out var err, force: false, excludedProjects, out var conflict, out var pid))
+        // Run directory materialization, patching, and process launch off the UI thread.
+        var (launched, err, conflict, pid) = await Task.Run(() =>
+        {
+            var ok = _instanceService.LaunchInstance(instId, _currentProxyConfig, out var e, force: false, excludedProjects, out var c, out var p);
+            return (ok, e, c, p);
+        });
+
+        if (!launched)
         {
             var inst = _instanceService.Instances.FirstOrDefault(i => i.Id == instId);
             var ownProcessConflict = inst is { IsRunning: true } && pid.HasValue && pid == inst.ProcessId;
@@ -1212,7 +1213,13 @@ public partial class MainWindow
                     instName, pid);
                 if (ModernDialog.Confirm(LocalizationService.GetString("Instances_ForceRestartTitle", "实例互斥"), riskMsg, confirmText: LocalizationService.GetString("Instances_ForceRestartBtn", "强行重启"), cancelText: LocalizationService.GetString("Common_Cancel", "取消"), isDestructive: true, owner: this.IsVisible ? this : null))
                 {
-                    if (!_instanceService.LaunchInstance(instId, _currentProxyConfig, out var forceErr, force: true, excludedProjects, out _, out _))
+                    var (forceOk, forceErr) = await Task.Run(() =>
+                    {
+                        var ok = _instanceService.LaunchInstance(instId, _currentProxyConfig, out var fe, force: true, excludedProjects, out _, out _);
+                        return (ok, fe);
+                    });
+
+                    if (!forceOk)
                     {
                         ModernDialog.ShowError(LocalizationService.GetString("Dialogs_StartErrorTitle", "启动失败"), string.Format(LocalizationService.GetString("Dialogs_ForceStartFailedFormat", "强行接管失败: {0}"), forceErr), owner: this.IsVisible ? this : null);
                     }

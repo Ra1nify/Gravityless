@@ -151,22 +151,6 @@ begin
 end;
 
 { ---------------------------------------------------------------------------
-  Post-install: Grant standard users full permissions to the application directory
-  so non-elevated instances can write data/, core/, and shared/ without UAC prompts.
-  --------------------------------------------------------------------------- }
-procedure CurStepChanged(CurStep: TSetupStep);
-var
-  ResultCode: Integer;
-begin
-  if CurStep = ssPostInstall then
-  begin
-    Exec(ExpandConstant('{sys}\icacls.exe'),
-         '"' + ExpandConstant('{app}') + '" /grant "*S-1-5-32-545:(OI)(CI)F" /T /Q /C',
-         '', SW_HIDE, ewWaitUntilTerminated, ResultCode);
-  end;
-end;
-
-{ ---------------------------------------------------------------------------
   Uninstall: core\ and data\ are large and survive upgrades, so deleting them
   is opt-in. The uninstaller cannot add wizard pages, so it asks via MsgBox.
   --------------------------------------------------------------------------- }
