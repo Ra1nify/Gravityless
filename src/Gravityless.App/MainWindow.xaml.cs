@@ -1134,33 +1134,6 @@ public partial class MainWindow
 
     private async Task StartInstanceByIdAsync(string instId)
     {
-
-        // Launching an account that differs from whoever holds the shared credential slot can
-        // leave both instances refreshing against the wrong token. Confirm before rotating.
-        var displaced = _instanceService.GetCredentialConflictEmail(instId);
-        if (displaced != null)
-        {
-            var target = _instanceService.Instances.FirstOrDefault(i => i.Id == instId);
-            var targetEmail = _accountPool.Accounts
-                .FirstOrDefault(a => a.Id == target?.BoundAccountId)?.Email ?? string.Empty;
-
-            var warnMsg = string.Format(
-                LocalizationService.GetString("Instances_CredentialConflictMessageFormat",
-                    "当前凭证槽位由 {0} 占用。\n启动本实例会写入 {1} 的凭证，可能扰乱正在运行实例的登录状态。\n\n确认启动即视为接受该风险。"),
-                displaced, targetEmail);
-
-            if (!ModernDialog.Confirm(
-                    LocalizationService.GetString("Instances_CredentialConflictTitle", "凭证槽位冲突"),
-                    warnMsg,
-                    confirmText: LocalizationService.GetString("Instances_CredentialConflictBtn", "确认启动"),
-                    cancelText: LocalizationService.GetString("Common_Cancel", "取消"),
-                    isDestructive: true,
-                    owner: this.IsVisible ? this : null))
-            {
-                return;
-            }
-        }
-
         // Projects held by another live instance cannot be mounted twice: the shared SQLite
         // conversation store would be written concurrently. Offer to skip them instead of
         // failing the launch outright.

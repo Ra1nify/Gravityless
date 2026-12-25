@@ -589,9 +589,6 @@
     <sys:String x:Key="Appearance_NoiseTintHint">Anteil der Akzentfarbe in der Popup-Füllung. 0 ist reines Schwarz oder Weiß</sys:String>
     <sys:String x:Key="Appearance_NoiseBaseLabel">Basistransparenz</sys:String>
     <sys:String x:Key="Appearance_NoiseBaseHint">Deckkraft der Füllung. Steuert, wie viel Inhalt durchscheint</sys:String>
-    <sys:String x:Key="Instances_CredentialConflictTitle">Anmeldedaten-Slot-Konflikt</sys:String>
-    <sys:String x:Key="Instances_CredentialConflictMessageFormat">Der Anmeldedaten-Slot gehört derzeit zu {0}.&#x0a;Beim Starten dieser Instanz werden Zugangsdaten für {1} geschrieben, was laufende Instanzen beeinträchtigen kann.&#x0a;&#x0a;Durch das Starten akzeptieren Sie dieses Risiko.</sys:String>
-    <sys:String x:Key="Instances_CredentialConflictBtn">Starten</sys:String>
     <sys:String x:Key="Projects_LooseChatsName">Chats ohne Projekt</sys:String>
     <sys:String x:Key="Dialogs_InvalidPathTitle">Ungültiger Pfad</sys:String>
     <sys:String x:Key="Dialogs_InvalidPathFormat">Kann nicht zu einem lokalen Ordnerpfad aufgelöst werden: {0}</sys:String>

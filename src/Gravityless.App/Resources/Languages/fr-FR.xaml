@@ -589,9 +589,6 @@
     <sys:String x:Key="Appearance_NoiseTintHint">Part de la couleur d'accentuation dans le remplissage des fenêtres contextuelles. 0 donne du noir ou blanc pur</sys:String>
     <sys:String x:Key="Appearance_NoiseBaseLabel">Transparence de base</sys:String>
     <sys:String x:Key="Appearance_NoiseBaseHint">Opacité du remplissage. Contrôle la visibilité du contenu en dessous</sys:String>
-    <sys:String x:Key="Instances_CredentialConflictTitle">Conflit d'emplacement d'identifiants</sys:String>
-    <sys:String x:Key="Instances_CredentialConflictMessageFormat">L'emplacement d'identifiants appartient actuellement à {0}.&#x0a;Démarrer cette instance écrit les identifiants de {1}, ce qui peut perturber les instances en cours d'exécution.&#x0a;&#x0a;Démarrer signifie que vous acceptez ce risque.</sys:String>
-    <sys:String x:Key="Instances_CredentialConflictBtn">Démarrer</sys:String>
     <sys:String x:Key="Projects_LooseChatsName">Discussions hors projet</sys:String>
     <sys:String x:Key="Dialogs_InvalidPathTitle">Chemin invalide</sys:String>
     <sys:String x:Key="Dialogs_InvalidPathFormat">Impossible de résoudre vers un chemin de dossier local : {0}</sys:String>

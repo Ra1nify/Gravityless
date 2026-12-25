@@ -435,54 +435,16 @@ public class InstanceService
         // Materialize bound project memory stores (one or many) as real directories without junctions.
         SetupProjectMemoryMount(inst, boundProjects, instGemini, instAntigravity, instUserData);
 
-        // Inject credentials. The slot is global, so take the instance lock (TTL-bounded) so two
-        // launches cannot interleave writes. The blob is rendered from the profile, whose identity
-        // fields are immutable, so it cannot describe any account but this one.
-        if (!string.IsNullOrEmpty(account.RefreshToken))
-        {
-            var acquired = CredentialSlotLock.Wait(CredentialSlotTtl);
-            if (!acquired)
-            {
-                errorMessage = "凭证槽位被其他实例占用超过 10 秒，请稍后重试";
-                return false;
-            }
-
-            try
-            {
-                // A rejected blob means the rendered credential is unusable; the launch must fail
-                // rather than run with whatever account the slot currently holds.
-                // Since 2.43 the language server loads its session from the unified slot
-                // (and ignores the legacy one), so fill the unified slot in the shape the
-                // engine itself persists after sign-in, and clear the legacy slot so a
-                // stale blob from another account cannot be picked up instead.
-                if (!CredentialManager.WriteCredential(
-                        CredentialCodec.RenderUnifiedBlob(account),
-                        CredentialManager.UnifiedTarget,
-                        CredentialManager.UnifiedUsername))
-                {
-                    errorMessage = "账号凭证格式无效，已取消启动（请重新捕获该账号）";
-                    return false;
-                }
-                CredentialManager.DeleteCredential(CredentialManager.DefaultTarget);
-            }
-            finally
-            {
-                CredentialSlotLock.Release();
-            }
-        }
+        // Isolate credentials per instance using AGY_CLI_FORCE_FILE_TOKEN_STORAGE=1 and
+        // .gemini/jetski-standalone-oauth-token so concurrent instances never contend over
+        // the global Windows Credential Manager slot.
         AccountPoolService.InjectAccountToGeminiDir(instGemini, account);
         if (!string.IsNullOrEmpty(account.RefreshToken))
         {
-            // Select unified storage for this instance's language server. The flag must
-            // exist before the engine starts; InjectAccountToGeminiDir no longer deletes
-            // it, so (re)creating it here is both sufficient and idempotent.
-            try
+            if (!AccountPoolService.WriteStandaloneOAuthTokenFile(instGemini, account))
             {
-                File.WriteAllText(Path.Combine(instGemini, AccountPoolService.UnifiedSessionFlagFileName), string.Empty);
-            }
-            catch (Exception ex)
-            {
-                DiagLog.Swallowed("instance.unified-session-flag", ex);
+                errorMessage = "账号凭证格式无效，已取消启动（请重新捕获该账号）";
+                return false;
             }
         }
         InjectAppStorageUser(instUserData, account);
@@ -512,6 +474,7 @@ public class InstanceService
         psi.EnvironmentVariables["APPDATA"] = Path.Combine(instDir, "AppData", "Roaming");
         psi.EnvironmentVariables["LOCALAPPDATA"] = Path.Combine(instDir, "AppData", "Local");
 
+        psi.EnvironmentVariables["AGY_CLI_FORCE_FILE_TOKEN_STORAGE"] = "1";
         psi.EnvironmentVariables["GRAVITYLESS_DAEMON_PORT"] = _daemon.Port.ToString();
         psi.EnvironmentVariables["GRAVITYLESS_INSTANCE_ID"] = inst.Id;
         psi.EnvironmentVariables["GRAVITYLESS_GEMINI_DIR"] = instGemini;
@@ -586,26 +549,6 @@ public class InstanceService
             errorMessage = $"启动异常: {ex.Message}";
             return false;
         }
-    }
-
-    /// <summary>
-    /// Returns the email that currently owns the global credential slot when it differs from
-    /// <paramref name="instanceId"/>'s bound account. Null means no risk to report.
-    /// </summary>
-    public string? GetCredentialConflictEmail(string instanceId)
-    {
-        var inst = _instances.FirstOrDefault(i => i.Id == instanceId);
-        if (inst == null || string.IsNullOrEmpty(inst.BoundAccountId)) return null;
-
-        var account = _accountPool.Accounts.FirstOrDefault(a => a.Id == inst.BoundAccountId);
-        if (account == null) return null;
-
-        var slotOwner = _accountPool.GetSlotOwnerEmail();
-        if (string.IsNullOrEmpty(slotOwner)) return null;
-
-        return slotOwner.Equals(account.Email, StringComparison.OrdinalIgnoreCase)
-            ? null
-            : slotOwner;
     }
 
     public void StopInstance(string instanceId)
@@ -701,29 +644,10 @@ public class InstanceService
 
         if (!string.IsNullOrEmpty(inst.BoundAccountId))
         {
-            // Read-back touches the same global slot; hold the lock so a concurrent launch
-            // cannot swap the token between our read and our write.
-            if (CredentialSlotLock.Wait(CredentialSlotTtl))
-            {
-                try
-                {
-                    _accountPool.CheckInAccount(inst.BoundAccountId, instanceGeminiDir);
-
-                    // The instance is gone, so its token no longer needs to sit in the slot.
-                    // This only removes a credential that still belongs to this account; when a
-                    // second instance has since overwritten it, that account keeps its slot.
-                    var account = _accountPool.Accounts.FirstOrDefault(a => a.Id == inst.BoundAccountId);
-                    if (account != null && CredentialManager.ClearSlotIfOwnedBy(account.Email))
-                    {
-                        inst.CredentialSlotReleased = true;
-                        CredentialSlotReleased?.Invoke(inst);
-                    }
-                }
-                finally
-                {
-                    CredentialSlotLock.Release();
-                }
-            }
+            // Harvest any refreshed access_token from this instance's standalone token file.
+            _accountPool.CheckInAccount(inst.BoundAccountId, instanceGeminiDir);
+            inst.CredentialSlotReleased = true;
+            CredentialSlotReleased?.Invoke(inst);
         }
 
         // Sync any in-instance additions to shared skills / plugins / MCP back to the shared pool.

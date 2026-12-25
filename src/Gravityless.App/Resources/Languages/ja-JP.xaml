@@ -589,9 +589,6 @@
     <sys:String x:Key="Appearance_NoiseTintHint">ポップアップ背景におけるアクセントカラーの割合。0 は純粋な黒または白</sys:String>
     <sys:String x:Key="Appearance_NoiseBaseLabel">ベース透過率</sys:String>
     <sys:String x:Key="Appearance_NoiseBaseHint">塗りの不透明度。背後のコンテンツがどの程度透けるかを制御します</sys:String>
-    <sys:String x:Key="Instances_CredentialConflictTitle">認証スロットの競合</sys:String>
-    <sys:String x:Key="Instances_CredentialConflictMessageFormat">現在この認証スロットは {0} が使用しています。&#x0a;このインスタンスを起動すると {1} の認証情報が書き込まれ、実行中のインスタンスに支障をきたす可能性があります。&#x0a;&#x0a;起動するとこのリスクを承諾したことになります。</sys:String>
-    <sys:String x:Key="Instances_CredentialConflictBtn">起動</sys:String>
     <sys:String x:Key="Projects_LooseChatsName">プロジェクト外のチャット</sys:String>
     <sys:String x:Key="Dialogs_InvalidPathTitle">無効なパス</sys:String>
     <sys:String x:Key="Dialogs_InvalidPathFormat">ローカルフォルダーパスに解決できません: {0}</sys:String>

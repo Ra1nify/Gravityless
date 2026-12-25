@@ -589,9 +589,6 @@
     <sys:String x:Key="Appearance_NoiseTintHint">Proporción del color de énfasis en el relleno de ventanas emergentes. 0 es negro o blanco puro</sys:String>
     <sys:String x:Key="Appearance_NoiseBaseLabel">Transparencia base</sys:String>
     <sys:String x:Key="Appearance_NoiseBaseHint">Opacidad del relleno. Controla cuánto contenido se transparenta</sys:String>
-    <sys:String x:Key="Instances_CredentialConflictTitle">Conflicto de ranura de credenciales</sys:String>
-    <sys:String x:Key="Instances_CredentialConflictMessageFormat">La ranura de credenciales pertenece actualmente a {0}.&#x0a;Al iniciar esta instancia se escriben las credenciales de {1}, lo que puede interrumpir las instancias en ejecución.&#x0a;&#x0a;Iniciar significa que aceptas ese riesgo.</sys:String>
-    <sys:String x:Key="Instances_CredentialConflictBtn">Iniciar</sys:String>
     <sys:String x:Key="Projects_LooseChatsName">Chats sin proyecto</sys:String>
     <sys:String x:Key="Dialogs_InvalidPathTitle">Ruta no válida</sys:String>
     <sys:String x:Key="Dialogs_InvalidPathFormat">No se puede resolver a una ruta de carpeta local: {0}</sys:String>

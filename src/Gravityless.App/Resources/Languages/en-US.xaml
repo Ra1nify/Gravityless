@@ -589,9 +589,6 @@
     <sys:String x:Key="Appearance_NoiseTintHint">Share of the accent color in the popup fill. 0 is pure black or white</sys:String>
     <sys:String x:Key="Appearance_NoiseBaseLabel">Base transparency</sys:String>
     <sys:String x:Key="Appearance_NoiseBaseHint">Fill opacity. Controls how much content shows through</sys:String>
-    <sys:String x:Key="Instances_CredentialConflictTitle">Credential slot conflict</sys:String>
-    <sys:String x:Key="Instances_CredentialConflictMessageFormat">The credential slot currently belongs to {0}.&#x0a;Starting this instance writes credentials for {1}, which can disrupt running instances.&#x0a;&#x0a;Starting means you accept that risk.</sys:String>
-    <sys:String x:Key="Instances_CredentialConflictBtn">Start</sys:String>
     <sys:String x:Key="Projects_LooseChatsName">No-project chats</sys:String>
     <sys:String x:Key="Dialogs_InvalidPathTitle">Invalid path</sys:String>
     <sys:String x:Key="Dialogs_InvalidPathFormat">Cannot resolve to a local folder path: {0}</sys:String>

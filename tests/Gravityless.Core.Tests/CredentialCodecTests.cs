@@ -114,4 +114,34 @@ public class CredentialCodecTests
         Assert.Equal("idtok", root["id_token"]!.GetValue<string>());
         Assert.False(root.ContainsKey("unified"));
     }
+
+    [Fact]
+    public void WriteStandaloneOAuthTokenFile_WritesNonUnifiedAndClearsStaleUnifiedFlags()
+    {
+        var dir = Path.Combine(Path.GetTempPath(), "gl_tok_test_" + Guid.NewGuid().ToString("N"));
+        try
+        {
+            Directory.CreateDirectory(dir);
+            var unifiedFlag = Path.Combine(dir, AccountPoolService.UnifiedSessionFlagFileName);
+            var unifiedTok = Path.Combine(dir, AccountPoolService.StandaloneOAuthTokenUnifiedFileName);
+            File.WriteAllText(unifiedFlag, string.Empty);
+            File.WriteAllText(unifiedTok, "{}");
+
+            var ok = AccountPoolService.WriteStandaloneOAuthTokenFile(dir, MakeAccount("consumer", "writer-1", idToken: "idtok"));
+            Assert.True(ok);
+            Assert.False(File.Exists(unifiedFlag));
+            Assert.False(File.Exists(unifiedTok));
+
+            var tokenPath = Path.Combine(dir, AccountPoolService.StandaloneOAuthTokenFileName);
+            Assert.True(File.Exists(tokenPath));
+            var root = JsonNode.Parse(File.ReadAllText(tokenPath))!.AsObject();
+            Assert.Equal("oauth2", root["auth_method"]!.GetValue<string>());
+            Assert.False(root.ContainsKey("unified"));
+            Assert.Equal("user@example.com", root["id_token_email"]!.GetValue<string>());
+        }
+        finally
+        {
+            if (Directory.Exists(dir)) Directory.Delete(dir, recursive: true);
+        }
+    }
 }

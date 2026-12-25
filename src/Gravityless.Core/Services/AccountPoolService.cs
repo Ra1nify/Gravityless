@@ -796,6 +796,10 @@ public class AccountPoolService
         {
             var instGeminiDir = Path.Combine(_baseDir, "data", "instances", acc.BoundInstanceId, ".gemini");
             InjectAccountToGeminiDir(instGeminiDir, acc);
+            if (!string.IsNullOrEmpty(acc.RefreshToken))
+            {
+                WriteStandaloneOAuthTokenFile(instGeminiDir, acc);
+            }
         }
 
         var accDir = GetAccountStorageDir(acc.Id);
@@ -2769,10 +2773,8 @@ public class AccountPoolService
 
     /// <summary>
     /// Removes stale fallback credential files (<c>jetski-standalone-oauth-token</c>,
-    /// its unified variant, <c>oauth_creds.json</c>) and the keyring-unavailable marker
-    /// from a <c>.gemini</c> folder. The unified-session flag is deliberately left
-    /// alone: launches (re)create it to select unified storage, and deleting it here
-    /// would undo that for an already-running instance on token refresh.
+    /// its unified variant, <c>oauth_creds.json</c>), <c>antigravity-unified-session</c>,
+    /// and the keyring-unavailable marker from a <c>.gemini</c> folder.
     /// </summary>
     public static void ClearTransientGeminiCredentialFiles(string geminiDir)
     {
@@ -2782,6 +2784,7 @@ public class AccountPoolService
         {
             Path.Combine(geminiDir, StandaloneOAuthTokenFileName),
             Path.Combine(geminiDir, StandaloneOAuthTokenUnifiedFileName),
+            Path.Combine(geminiDir, UnifiedSessionFlagFileName),
             Path.Combine(geminiDir, OAuthCredsFileName),
             Path.Combine(geminiDir, "cache", KeyringUnavailableMarkerFileName)
         })
@@ -2795,6 +2798,42 @@ public class AccountPoolService
                 DiagLog.Swallowed("account.clear-transient-cred", ex);
             }
         }
+    }
+
+    /// <summary>
+    /// Atomically writes <c>jetski-standalone-oauth-token</c> into <paramref name="geminiDir"/>
+    /// using the non-unified <c>oauth2</c> shape so <c>AGY_CLI_FORCE_FILE_TOKEN_STORAGE=1</c>
+    /// isolates credentials per instance and refreshes with the Personal OAuth client.
+    /// </summary>
+    public static bool WriteStandaloneOAuthTokenFile(string geminiDir, AccountProfile account)
+    {
+        if (string.IsNullOrWhiteSpace(geminiDir)) return false;
+
+        var blob = CredentialCodec.RenderBlob(account);
+        if (!CredentialManager.IsValidCredentialBlob(blob)) return false;
+
+        Directory.CreateDirectory(geminiDir);
+        foreach (var stale in new[]
+        {
+            Path.Combine(geminiDir, UnifiedSessionFlagFileName),
+            Path.Combine(geminiDir, StandaloneOAuthTokenUnifiedFileName)
+        })
+        {
+            try
+            {
+                if (File.Exists(stale)) File.Delete(stale);
+            }
+            catch (Exception ex)
+            {
+                DiagLog.Swallowed("account.clear-unified-flag", ex);
+            }
+        }
+
+        var targetPath = Path.Combine(geminiDir, StandaloneOAuthTokenFileName);
+        var tempPath = targetPath + ".tmp";
+        File.WriteAllText(tempPath, blob, new UTF8Encoding(false));
+        File.Move(tempPath, targetPath, overwrite: true);
+        return true;
     }
 
     /// <summary>Writes google_accounts.json and installation_id into a .gemini directory, clearing stale token files.</summary>
