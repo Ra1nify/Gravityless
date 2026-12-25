@@ -151,6 +151,7 @@
     <sys:String x:Key="AccountDetails_CopiedInstanceId">Instanz-ID kopiert</sys:String>
     <sys:String x:Key="AccountDetails_QuotaHeader">Modellkontingente &amp; Rücksetzfenster (Dynamisch)</sys:String>
     <sys:String x:Key="AccountDetails_5hWindow">Rollierendes 5-Stunden-Fenster (5h)</sys:String>
+    <sys:String x:Key="AccountDetails_ClosestWindow">Fenster am nächsten am Limit</sys:String>
     <sys:String x:Key="AccountDetails_7dWindow">Wöchentliche Obergrenze (Wöchentlich)</sys:String>
     <sys:String x:Key="AccountDetails_DailyWindow">Tageslimit-Fenster (Täglich)</sys:String>
     <sys:String x:Key="AccountDetails_WindowFormat">{0}-Fenster</sys:String>
@@ -182,7 +183,8 @@
     <!-- Language View -->
 
     <sys:String x:Key="Language_UnifiedCardTitle">Oberflächensprache</sys:String>
-    <sys:String x:Key="Language_UnifiedCardDesc">Oberflächensprache für Gravityless und Antigravity.</sys:String>
+    <sys:String x:Key="Language_UnifiedCardDesc">Oberflächensprache von Gravityless.</sys:String>
+    <sys:String x:Key="Language_OfficialI18nNote">Antigravity unterstützt jetzt seine eigenen Übersetzungen, daher injiziert Gravityless keine mehr. Ändern Sie die Oberflächensprache in den Antigravity-Einstellungen.</sys:String>
     <sys:String x:Key="Language_SelectLabel">Sprache:</sys:String>
 
     <!-- Tools View -->
@@ -681,8 +683,6 @@
     <sys:String x:Key="Appearance_BehaviorCardDesc">Injizierte Antigravity-Erweiterungen und Sandbox-Hooks steuern.</sys:String>
     <sys:String x:Key="Appearance_ContextWindowExtendTitle">Context Window Extend</sys:String>
     <sys:String x:Key="Appearance_ContextWindowExtendDesc">Token-Aufschlüsselung, reale Nutzung und Modelldaten im Kontext-Popover ergänzen.</sys:String>
-    <sys:String x:Key="Appearance_RendererI18nTitle">Antigravity-Oberfläche übersetzen</sys:String>
-    <sys:String x:Key="Appearance_RendererI18nDesc">Gewählte Anzeigesprache auf Menüs und Renderer-UI von Antigravity anwenden.</sys:String>
     <sys:String x:Key="Appearance_SuppressPopupsTitle">Original-Updater und Assistent unterdrücken</sys:String>
     <sys:String x:Key="Appearance_SuppressPopupsDesc">Integrierten Auto-Updater und IDE-Assistenten deaktivieren (Neustart erforderlich).</sys:String>
     <sys:String x:Key="Appearance_AllowProtocolTitle">antigravity://-Protokollregistrierung erlauben</sys:String>

@@ -151,6 +151,7 @@
     <sys:String x:Key="AccountDetails_CopiedInstanceId">Instance ID copied</sys:String>
     <sys:String x:Key="AccountDetails_QuotaHeader">Model Quotas &amp; Reset Windows (Dynamic)</sys:String>
     <sys:String x:Key="AccountDetails_5hWindow">5-Hour Rolling Window (5h)</sys:String>
+    <sys:String x:Key="AccountDetails_ClosestWindow">Closest-to-Limit Window</sys:String>
     <sys:String x:Key="AccountDetails_7dWindow">Weekly Total Cap (Weekly)</sys:String>
     <sys:String x:Key="AccountDetails_DailyWindow">Daily Limit Window (Daily)</sys:String>
     <sys:String x:Key="AccountDetails_WindowFormat">{0} Window</sys:String>
@@ -182,7 +183,8 @@
     <!-- Language View -->
 
     <sys:String x:Key="Language_UnifiedCardTitle">Interface language</sys:String>
-    <sys:String x:Key="Language_UnifiedCardDesc">Interface language for Gravityless and Antigravity.</sys:String>
+    <sys:String x:Key="Language_UnifiedCardDesc">Gravityless interface language.</sys:String>
+    <sys:String x:Key="Language_OfficialI18nNote">Antigravity now ships official interface translations, so Gravityless no longer injects its own — switch Antigravity's UI language in Antigravity's own settings.</sys:String>
     <sys:String x:Key="Language_SelectLabel">Language:</sys:String>
 
     <!-- Tools View -->
@@ -681,8 +683,6 @@
     <sys:String x:Key="Appearance_BehaviorCardDesc">Control injected Antigravity runtime enhancements and sandbox hooks.</sys:String>
     <sys:String x:Key="Appearance_ContextWindowExtendTitle">Context Window Extend</sys:String>
     <sys:String x:Key="Appearance_ContextWindowExtendDesc">Append token breakdown, actual usage, and model specs to the context popover.</sys:String>
-    <sys:String x:Key="Appearance_RendererI18nTitle">Translate Antigravity UI</sys:String>
-    <sys:String x:Key="Appearance_RendererI18nDesc">Apply the selected display language to Antigravity menus and renderer UI.</sys:String>
     <sys:String x:Key="Appearance_SuppressPopupsTitle">Suppress stock updater and wizard</sys:String>
     <sys:String x:Key="Appearance_SuppressPopupsDesc">Disable Antigravity built-in auto-updater and IDE install wizard (restart required).</sys:String>
     <sys:String x:Key="Appearance_AllowProtocolTitle">Allow antigravity:// protocol registration</sys:String>

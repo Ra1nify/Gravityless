@@ -26,7 +26,6 @@ public class GravitylessDaemon : IDisposable
     public string ThemeMode { get; set; } = "auto";
     public bool AccentInteraction { get; set; } = true;
     public bool ContextWindowExtendEnabled { get; set; } = true;
-    public bool RendererTranslationEnabled { get; set; } = true;
     public bool SuppressStockPopups { get; set; } = true;
     public bool AllowProtocolRegistration { get; set; } = false;
 
@@ -173,7 +172,6 @@ public class GravitylessDaemon : IDisposable
             theme = ResolveEffectiveTheme(),
             accentInteraction = AccentInteraction,
             contextWindowExtend = ContextWindowExtendEnabled,
-            rendererTranslation = RendererTranslationEnabled,
             noiseAlpha = Math.Clamp(NoiseAlpha, 0.0, 1.0),
             noiseFrequency = Math.Clamp(NoiseFrequency, 0.5, 2.0),
             noiseTintRatio = Math.Clamp(NoiseTintRatio, 0.0, 1.0),
@@ -292,7 +290,6 @@ public class GravitylessDaemon : IDisposable
                     ThemeMode = NormalizeThemeMode(config.ThemeMode);
                     AccentInteraction = config.AccentInteraction;
                     ContextWindowExtendEnabled = config.ContextWindowExtendEnabled;
-                    RendererTranslationEnabled = config.RendererTranslationEnabled;
                     SuppressStockPopups = config.SuppressStockPopups;
                     AllowProtocolRegistration = config.AllowProtocolRegistration;
                     NoiseAlpha = Math.Clamp(config.NoiseAlpha, 0.0, 1.0);
@@ -325,7 +322,6 @@ public class GravitylessDaemon : IDisposable
                 ThemeMode = ThemeMode,
                 AccentInteraction = AccentInteraction,
                 ContextWindowExtendEnabled = ContextWindowExtendEnabled,
-                RendererTranslationEnabled = RendererTranslationEnabled,
                 SuppressStockPopups = SuppressStockPopups,
                 AllowProtocolRegistration = AllowProtocolRegistration,
                 NoiseAlpha = NoiseAlpha,
@@ -333,8 +329,7 @@ public class GravitylessDaemon : IDisposable
                 NoiseTintRatio = NoiseTintRatio,
                 NoiseBaseAlpha = NoiseBaseAlpha,
                 DaemonPort = Port,
-                Language = Language,
-                LocalesDir = Path.Combine(_baseDir, "locales")
+                Language = Language
             };
             var json = JsonSerializer.Serialize(config, new JsonSerializerOptions { WriteIndented = true });
             var tempFile = _themeConfigFile + ".tmp";
@@ -391,11 +386,10 @@ public class GravitylessDaemon : IDisposable
         BroadcastThemeReload();
     }
 
-    public void UpdateFeatureFlags(bool? contextWindowExtend = null, bool? rendererTranslation = null,
+    public void UpdateFeatureFlags(bool? contextWindowExtend = null,
                                    bool? suppressStockPopups = null, bool? allowProtocol = null)
     {
         if (contextWindowExtend.HasValue) ContextWindowExtendEnabled = contextWindowExtend.Value;
-        if (rendererTranslation.HasValue) RendererTranslationEnabled = rendererTranslation.Value;
         if (suppressStockPopups.HasValue) SuppressStockPopups = suppressStockPopups.Value;
         if (allowProtocol.HasValue) AllowProtocolRegistration = allowProtocol.Value;
         SaveThemeConfig();
@@ -423,9 +417,10 @@ public class GravitylessDaemon : IDisposable
 
     public void UpdateLanguage(string lang)
     {
+        // Gravityless's own UI language only. Antigravity ships official interface
+        // translations and follows its own settings, so nothing is pushed to it.
         Language = lang;
         SaveThemeConfig();
-        BroadcastEvent("i18n_reload", lang);
     }
 
     private static async Task RespondString(HttpListenerResponse res, string content, string contentType)

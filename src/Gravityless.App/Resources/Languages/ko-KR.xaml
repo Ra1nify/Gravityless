@@ -151,6 +151,7 @@
     <sys:String x:Key="AccountDetails_CopiedInstanceId">인스턴스 ID가 복사되었습니다</sys:String>
     <sys:String x:Key="AccountDetails_QuotaHeader">모델 할당량 및 재설정 창 (동적)</sys:String>
     <sys:String x:Key="AccountDetails_5hWindow">5시간 롤링 창 (5h)</sys:String>
+    <sys:String x:Key="AccountDetails_ClosestWindow">한도에 가장 가까운 창</sys:String>
     <sys:String x:Key="AccountDetails_7dWindow">주간 총 한도 (Weekly)</sys:String>
     <sys:String x:Key="AccountDetails_DailyWindow">일일 한도 창 (Daily)</sys:String>
     <sys:String x:Key="AccountDetails_WindowFormat">{0} 창</sys:String>
@@ -182,7 +183,8 @@
     <!-- Language View -->
 
     <sys:String x:Key="Language_UnifiedCardTitle">인터페이스 언어</sys:String>
-    <sys:String x:Key="Language_UnifiedCardDesc">Gravityless 및 Antigravity의 인터페이스 언어입니다.</sys:String>
+    <sys:String x:Key="Language_UnifiedCardDesc">Gravityless 인터페이스 언어.</sys:String>
+    <sys:String x:Key="Language_OfficialI18nNote">Antigravity가 공식 다국어를 지원하므로 Gravityless는 더 이상 번역을 주입하지 않습니다. UI 언어는 Antigravity 자체 설정에서 변경하세요.</sys:String>
     <sys:String x:Key="Language_SelectLabel">언어:</sys:String>
 
     <!-- Tools View -->
@@ -681,8 +683,6 @@
     <sys:String x:Key="Appearance_BehaviorCardDesc">Antigravity에 주입되는 런타임 확장 기능과 샌드박스 후크를 제어합니다.</sys:String>
     <sys:String x:Key="Appearance_ContextWindowExtendTitle">Context Window Extend</sys:String>
     <sys:String x:Key="Appearance_ContextWindowExtendDesc">공식 컨텍스트 팝업에 세부 구성, 실제 사용량, 모델 사양을 추가합니다.</sys:String>
-    <sys:String x:Key="Appearance_RendererI18nTitle">Antigravity UI 번역</sys:String>
-    <sys:String x:Key="Appearance_RendererI18nDesc">선택한 표시 언어를 Antigravity 메뉴 및 렌더러 UI에 적용합니다.</sys:String>
     <sys:String x:Key="Appearance_SuppressPopupsTitle">기본 업데이터 및 마법사 차단</sys:String>
     <sys:String x:Key="Appearance_SuppressPopupsDesc">Antigravity 내장 자동 업데이트 및 IDE 설치 마법사를 비활성화합니다(재시작 필요).</sys:String>
     <sys:String x:Key="Appearance_AllowProtocolTitle">antigravity:// 프로토콜 등록 허용</sys:String>

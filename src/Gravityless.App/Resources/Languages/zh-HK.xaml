@@ -151,6 +151,7 @@
     <sys:String x:Key="AccountDetails_CopiedInstanceId">實例 ID 已複製</sys:String>
     <sys:String x:Key="AccountDetails_QuotaHeader">模型算力配額與重新整理視窗 (動態字段匹配)</sys:String>
     <sys:String x:Key="AccountDetails_5hWindow">5 小時滾動重新整理視窗 (5h)</sys:String>
+    <sys:String x:Key="AccountDetails_ClosestWindow">最接近上限的視窗</sys:String>
     <sys:String x:Key="AccountDetails_7dWindow">每周總量上限 (Weekly)</sys:String>
     <sys:String x:Key="AccountDetails_DailyWindow">每日周期視窗 (Daily)</sys:String>
     <sys:String x:Key="AccountDetails_WindowFormat">{0} 周期視窗</sys:String>
@@ -182,7 +183,8 @@
     <!-- Language View -->
 
     <sys:String x:Key="Language_UnifiedCardTitle">界面語言</sys:String>
-    <sys:String x:Key="Language_UnifiedCardDesc">Gravityless 與 Antigravity 的界面語言。</sys:String>
+    <sys:String x:Key="Language_UnifiedCardDesc">Gravityless 介面語言。</sys:String>
+    <sys:String x:Key="Language_OfficialI18nNote">Antigravity 已內建官方多語言，Gravityless 不再向其注入漢化文字；Antigravity 介面語言請在其自身設定中切換。</sys:String>
     <sys:String x:Key="Language_SelectLabel">語言:</sys:String>
 
     <!-- Tools View -->
@@ -681,8 +683,6 @@
     <sys:String x:Key="Appearance_BehaviorCardDesc">控制注入至 Antigravity 的執行階段增強與沙盒攔截。</sys:String>
     <sys:String x:Key="Appearance_ContextWindowExtendTitle">Context Window Extend</sys:String>
     <sys:String x:Key="Appearance_ContextWindowExtendDesc">在官方上下文彈窗中補充構成明細、實際用量與模型參數。</sys:String>
-    <sys:String x:Key="Appearance_RendererI18nTitle">翻譯 Antigravity 介面</sys:String>
-    <sys:String x:Key="Appearance_RendererI18nDesc">將目前所選語言套用至 Antigravity 原生選單與渲染介面。</sys:String>
     <sys:String x:Key="Appearance_SuppressPopupsTitle">屏蔽原版更新與精靈彈窗</sys:String>
     <sys:String x:Key="Appearance_SuppressPopupsDesc">停用 Antigravity 內建自動更新與 IDE 安裝精靈（重啟實例生效）。</sys:String>
     <sys:String x:Key="Appearance_AllowProtocolTitle">允許註冊 antigravity:// 協定</sys:String>

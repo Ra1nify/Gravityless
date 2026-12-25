@@ -151,6 +151,7 @@
     <sys:String x:Key="AccountDetails_CopiedInstanceId">インスタンス ID をコピーしました</sys:String>
     <sys:String x:Key="AccountDetails_QuotaHeader">モデルクォータとリセットウィンドウ (動的)</sys:String>
     <sys:String x:Key="AccountDetails_5hWindow">5時間ローリングウィンドウ (5h)</sys:String>
+    <sys:String x:Key="AccountDetails_ClosestWindow">上限に最も近いウィンドウ</sys:String>
     <sys:String x:Key="AccountDetails_7dWindow">週間合計上限 (Weekly)</sys:String>
     <sys:String x:Key="AccountDetails_DailyWindow">日次制限ウィンドウ (Daily)</sys:String>
     <sys:String x:Key="AccountDetails_WindowFormat">{0} ウィンドウ</sys:String>
@@ -182,7 +183,8 @@
     <!-- Language View -->
 
     <sys:String x:Key="Language_UnifiedCardTitle">インターフェース言語</sys:String>
-    <sys:String x:Key="Language_UnifiedCardDesc">Gravityless と Antigravity のインターフェース言語。</sys:String>
+    <sys:String x:Key="Language_UnifiedCardDesc">Gravityless のインターフェース言語。</sys:String>
+    <sys:String x:Key="Language_OfficialI18nNote">Antigravity は公式に多言語対応したため、Gravityless は翻訳を注入しません。UI 言語は Antigravity 自体の設定で切り替えてください。</sys:String>
     <sys:String x:Key="Language_SelectLabel">言語:</sys:String>
 
     <!-- Tools View -->
@@ -681,8 +683,6 @@
     <sys:String x:Key="Appearance_BehaviorCardDesc">Antigravity に注入されるランタイム拡張機能とサンドボックスフックを制御します。</sys:String>
     <sys:String x:Key="Appearance_ContextWindowExtendTitle">Context Window Extend</sys:String>
     <sys:String x:Key="Appearance_ContextWindowExtendDesc">公式コンテキストポップアップに内訳・実使用量・モデル情報を追加します。</sys:String>
-    <sys:String x:Key="Appearance_RendererI18nTitle">Antigravity UI を翻訳</sys:String>
-    <sys:String x:Key="Appearance_RendererI18nDesc">選択した表示言語を Antigravity のメニューとレンダラー UI に適用します。</sys:String>
     <sys:String x:Key="Appearance_SuppressPopupsTitle">標準アップデーターとウィザードを抑制</sys:String>
     <sys:String x:Key="Appearance_SuppressPopupsDesc">Antigravity 組み込みの自動更新と IDE インストールウィザードを無効化します（再起動が必要）。</sys:String>
     <sys:String x:Key="Appearance_AllowProtocolTitle">antigravity:// プロトコル登録を許可</sys:String>

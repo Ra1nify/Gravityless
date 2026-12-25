@@ -214,10 +214,6 @@ public partial class MainWindow
                 {
                     ContextWindowExtendCheck.IsChecked = _daemon.ContextWindowExtendEnabled;
                 }
-                if (RendererTranslationCheck != null)
-                {
-                    RendererTranslationCheck.IsChecked = _daemon.RendererTranslationEnabled;
-                }
                 if (SuppressStockPopupsCheck != null)
                 {
                     SuppressStockPopupsCheck.IsChecked = _daemon.SuppressStockPopups;
@@ -2906,7 +2902,6 @@ public partial class MainWindow
         if (_isInitializingTheme || _daemon == null) return;
         _daemon.UpdateFeatureFlags(
             contextWindowExtend: ContextWindowExtendCheck?.IsChecked == true,
-            rendererTranslation: RendererTranslationCheck?.IsChecked == true,
             suppressStockPopups: SuppressStockPopupsCheck?.IsChecked == true,
             allowProtocol: AllowProtocolCheck?.IsChecked == true);
     }
@@ -2953,7 +2948,7 @@ public partial class MainWindow
 
     private void OnLanguageSelectionChanged(object sender, SelectionChangedEventArgs e)
     {
-        // Switching the language also pushes it to Antigravity and refreshes localized chrome.
+        // Switching Gravityless's own UI language. Antigravity follows its official i18n.
         if (LanguageCombo?.SelectedValue is string langId && !string.IsNullOrEmpty(langId))
         {
             if (langId != LocalizationService.CurrentLanguage)

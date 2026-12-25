@@ -14,7 +14,6 @@ public class ThemeConfig
     public bool AccentInteraction { get; set; } = true;
 
     public bool ContextWindowExtendEnabled { get; set; } = true;
-    public bool RendererTranslationEnabled { get; set; } = true;
     public bool SuppressStockPopups { get; set; } = true;
     public bool AllowProtocolRegistration { get; set; } = false;
 
@@ -25,5 +24,4 @@ public class ThemeConfig
 
     public int DaemonPort { get; set; }
     public string Language { get; set; } = "zh-CN";
-    public string LocalesDir { get; set; } = string.Empty;
 }

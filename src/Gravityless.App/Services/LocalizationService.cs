@@ -69,13 +69,30 @@ public static class LocalizationService
         ApplyDictionary(CurrentLanguage);
     }
 
+    /// <summary>Built-in Gravityless UI languages (Resources/Languages/*.xaml).</summary>
+    private static readonly (string Id, string DisplayName)[] BuiltInLanguages =
+    [
+        ("zh-CN", "简体中文"),
+        ("en-US", "English (US)"),
+        ("zh-TW", "繁體中文（台灣）"),
+        ("zh-HK", "繁體中文（香港）"),
+        ("ja-JP", "日本語"),
+        ("ko-KR", "한국어"),
+        ("fr-FR", "Français"),
+        ("de-DE", "Deutsch"),
+        ("es-ES", "Español"),
+    ];
+
     public static void RefreshLanguages()
     {
         try
         {
             var dir = GetLocalesDir();
-            var list = new List<LanguageProfile>();
+            var list = BuiltInLanguages
+                .Select(l => new LanguageProfile { Id = l.Id, DisplayName = l.DisplayName })
+                .ToList();
 
+            // Optional user-supplied packs beside the exe still list (and may rename) entries.
             if (Directory.Exists(dir))
             {
                 foreach (var file in Directory.GetFiles(dir, "*.json"))
@@ -96,24 +113,24 @@ public static class LocalizationService
                             }
                         }
 
-                        list.Add(new LanguageProfile
+                        var existing = list.FirstOrDefault(l => string.Equals(l.Id, id, StringComparison.OrdinalIgnoreCase));
+                        if (existing != null)
                         {
-                            Id = id,
-                            DisplayName = displayName,
-                            FilePath = file
-                        });
+                            existing.DisplayName = displayName;
+                            existing.FilePath = file;
+                        }
+                        else
+                        {
+                            list.Add(new LanguageProfile
+                            {
+                                Id = id,
+                                DisplayName = displayName,
+                                FilePath = file
+                            });
+                        }
                     }
                     catch { }
                 }
-            }
-
-            if (!list.Any(l => string.Equals(l.Id, "zh-CN", StringComparison.OrdinalIgnoreCase)))
-            {
-                list.Add(new LanguageProfile { Id = "zh-CN", DisplayName = "简体中文" });
-            }
-            if (!list.Any(l => string.Equals(l.Id, "en-US", StringComparison.OrdinalIgnoreCase)))
-            {
-                list.Add(new LanguageProfile { Id = "en-US", DisplayName = "English (US)" });
             }
 
             // Order: zh-CN, en-US, then the rest by display name.

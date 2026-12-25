@@ -15,7 +15,7 @@ public sealed class PatchLoader
     public const string BootstrapEntryMarker = "/* GRAVITYLESS_BOOTSTRAP_ENTRY */";
     public const string BootstrapFileName = "gravityless-bootstrap.js";
     public const string PluginsDirName = "gravityless-plugins";
-    public const int PatchVersion = 71;
+    public const int PatchVersion = 72;
     public static readonly string PatchStamp = $"/* GRAVITYLESS_BOOTSTRAP_VERSION: {PatchVersion} */";
 
     private readonly IReadOnlyList<IPatchPlugin> _plugins;
@@ -24,9 +24,7 @@ public sealed class PatchLoader
     public static PatchLoader Default { get; } = new(new IPatchPlugin[]
     {
         new ProcessSandboxPlugin(),
-        new DesktopLocalizationPlugin(),
         new WindowMaterialPlugin(),
-        new RendererLocalizationPlugin(),
         new ContextWindowExtendPlugin()
     });
 
@@ -331,24 +329,6 @@ public sealed class PatchLoader
         return typeof url === 'string' && /^https?:\/\/(127\.0\.0\.1|localhost)(:\d+)?(\/|$)/i.test(url);
     }
 
-    function getLocale() {
-        return global.__gravitylessLocale || process.env.GRAVITYLESS_LOCALE || 'zh-CN';
-    }
-    function isZhLocale() {
-        return getLocale().startsWith('zh');
-    }
-    function resolveLocaleKey(rawLang, translationEnabled) {
-        if (translationEnabled === false) return 'en';
-        const loc = String(rawLang || getLocale() || 'en-US').toLowerCase();
-        if (loc === 'zh-tw' || loc === 'zh-hk' || loc === 'zh-mo' || loc.startsWith('zh-hant')) return 'zh-Hant';
-        if (loc.startsWith('zh')) return 'zh-Hans';
-        if (loc.startsWith('ja')) return 'ja';
-        if (loc.startsWith('ko')) return 'ko';
-        if (loc.startsWith('fr')) return 'fr';
-        if (loc.startsWith('de')) return 'de';
-        if (loc.startsWith('es')) return 'es';
-        return 'en';
-    }
     function computeThemeVisuals(isLight, accentHex, accentInteraction, noiseAlpha, noiseFreq, noiseTint, noiseBase) {
         const STOCK_BLUE = '#4285f4';
         const useSystemAccent = !(accentInteraction === false || accentInteraction === 'false');
@@ -420,7 +400,6 @@ public sealed class PatchLoader
         accent: loadedConfig?.AccentColor || '#4285f4',
         accentInteraction: loadedConfig?.AccentInteraction !== false,
         contextWindowExtend: process.env.GRAVITYLESS_CONTEXT_WINDOW_EXTEND !== '0' && loadedConfig?.ContextWindowExtendEnabled !== false,
-        rendererTranslation: process.env.GRAVITYLESS_RENDERER_I18N !== '0' && loadedConfig?.RendererTranslationEnabled !== false,
         noiseAlpha: Number(loadedConfig?.NoiseAlpha) || 0.55,
         noiseFreq: Number(loadedConfig?.NoiseFrequency) || 0.85,
         noiseTint: Number(loadedConfig?.NoiseTintRatio) || 0.28,
@@ -432,8 +411,7 @@ public sealed class PatchLoader
         ready: [],
         domReady: [],
         didFinishLoad: [],
-        themeReload: [],
-        localeChanged: []
+        themeReload: []
     };
 
     const ctx = {
@@ -445,12 +423,11 @@ public sealed class PatchLoader
         distDir: __dirname,
         loadedConfig,
         theme,
-        utils: { clamp, isHubUrl, getLocale, isZhLocale, resolveLocaleKey, computeThemeVisuals },
+        utils: { clamp, isHubUrl, computeThemeVisuals },
         onReady: function(fn) { if (typeof fn === 'function') hooks.ready.push(fn); },
         onDomReady: function(fn) { if (typeof fn === 'function') hooks.domReady.push(fn); },
         onDidFinishLoad: function(fn) { if (typeof fn === 'function') hooks.didFinishLoad.push(fn); },
-        onThemeReload: function(fn) { if (typeof fn === 'function') hooks.themeReload.push(fn); },
-        onLocaleChanged: function(fn) { if (typeof fn === 'function') hooks.localeChanged.push(fn); }
+        onThemeReload: function(fn) { if (typeof fn === 'function') hooks.themeReload.push(fn); }
     };
 
     const pluginFiles = {{pluginFileArrayJson}};
@@ -511,7 +488,6 @@ public sealed class PatchLoader
         if (next.accent !== undefined && next.accent !== null && next.accent !== '') theme.accent = String(next.accent);
         if (next.accentInteraction !== undefined && next.accentInteraction !== null) theme.accentInteraction = String(next.accentInteraction) !== 'false';
         if (next.contextWindowExtend !== undefined && next.contextWindowExtend !== null) theme.contextWindowExtend = String(next.contextWindowExtend) !== 'false';
-        if (next.rendererTranslation !== undefined && next.rendererTranslation !== null) theme.rendererTranslation = String(next.rendererTranslation) !== 'false';
         if (next.noiseAlpha !== undefined && next.noiseAlpha !== null) theme.noiseAlpha = Number(next.noiseAlpha);
         if (next.noiseFrequency !== undefined && next.noiseFrequency !== null) theme.noiseFreq = Number(next.noiseFrequency);
         if (next.noiseTintRatio !== undefined && next.noiseTintRatio !== null) theme.noiseTint = Number(next.noiseTintRatio);
@@ -551,16 +527,6 @@ public sealed class PatchLoader
                         }
                     }
                     if (!appliedInline) syncTheme();
-                }
-                if (str.indexOf('i18n_reload') >= 0) {
-                    let newLang = '';
-                    for (const line of str.split('\n')) {
-                        if (line.indexOf('data:') === 0) newLang = line.substring(5).trim();
-                    }
-                    if (!newLang) return;
-                    global.__gravitylessLocale = newLang;
-                    process.env.GRAVITYLESS_LOCALE = newLang;
-                    runHooks(hooks.localeChanged, newLang, getAllWebContents());
                 }
             });
             res.on('end', function() { setTimeout(connectSSE, 3000); });

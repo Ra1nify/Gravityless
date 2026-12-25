@@ -151,6 +151,7 @@
     <sys:String x:Key="AccountDetails_CopiedInstanceId">ID de instancia copiado</sys:String>
     <sys:String x:Key="AccountDetails_QuotaHeader">Cuotas de modelos y ventanas de reinicio (dinámico)</sys:String>
     <sys:String x:Key="AccountDetails_5hWindow">Ventana móvil de 5 horas (5h)</sys:String>
+    <sys:String x:Key="AccountDetails_ClosestWindow">Ventana más cercana al límite</sys:String>
     <sys:String x:Key="AccountDetails_7dWindow">Límite total semanal (Semanal)</sys:String>
     <sys:String x:Key="AccountDetails_DailyWindow">Ventana de límite diario (Diario)</sys:String>
     <sys:String x:Key="AccountDetails_WindowFormat">Ventana {0}</sys:String>
@@ -182,7 +183,8 @@
     <!-- Language View -->
 
     <sys:String x:Key="Language_UnifiedCardTitle">Idioma de la interfaz</sys:String>
-    <sys:String x:Key="Language_UnifiedCardDesc">Idioma de la interfaz para Gravityless y Antigravity.</sys:String>
+    <sys:String x:Key="Language_UnifiedCardDesc">Idioma de la interfaz de Gravityless.</sys:String>
+    <sys:String x:Key="Language_OfficialI18nNote">Antigravity ahora incluye sus propias traducciones, por lo que Gravityless ya no inyecta las suyas. Cambia el idioma de la interfaz en los ajustes de Antigravity.</sys:String>
     <sys:String x:Key="Language_SelectLabel">Idioma:</sys:String>
 
     <!-- Tools View -->
@@ -681,8 +683,6 @@
     <sys:String x:Key="Appearance_BehaviorCardDesc">Controla las mejoras inyectadas y los hooks del entorno aislado de Antigravity.</sys:String>
     <sys:String x:Key="Appearance_ContextWindowExtendTitle">Context Window Extend</sys:String>
     <sys:String x:Key="Appearance_ContextWindowExtendDesc">Añadir desglose de tokens, uso real y datos del modelo al panel de contexto.</sys:String>
-    <sys:String x:Key="Appearance_RendererI18nTitle">Traducir la interfaz de Antigravity</sys:String>
-    <sys:String x:Key="Appearance_RendererI18nDesc">Aplicar el idioma seleccionado a los menús y la interfaz de Antigravity.</sys:String>
     <sys:String x:Key="Appearance_SuppressPopupsTitle">Ocultar actualizador y asistente nativos</sys:String>
     <sys:String x:Key="Appearance_SuppressPopupsDesc">Desactivar el actualizador automático y el asistente IDE integrados (requiere reinicio).</sys:String>
     <sys:String x:Key="Appearance_AllowProtocolTitle">Permitir registro de protocolo antigravity://</sys:String>
