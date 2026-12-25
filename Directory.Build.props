@@ -11,8 +11,8 @@
   <Import Project="version.props" Condition="Exists('version.props')" />
 
   <PropertyGroup>
-    <OfficialVersion Condition="'$(OfficialVersion)' == ''">2.42.0</OfficialVersion>
-    <Revision Condition="'$(Revision)' == ''">01</Revision>
+    <OfficialVersion Condition="'$(OfficialVersion)' == ''">2.43.1</OfficialVersion>
+    <Revision Condition="'$(Revision)' == ''">03</Revision>
     <Version Condition="'$(Version)' == ''">$(OfficialVersion).$(Revision)</Version>
     <VersionCode Condition="'$(VersionCode)' == ''">$([System.String]::Copy('$(Version)').Replace('.', ''))</VersionCode>
   </PropertyGroup>

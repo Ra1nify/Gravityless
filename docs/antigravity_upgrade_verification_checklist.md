@@ -51,19 +51,19 @@
      - `--background: rgba(surface, alpha) !important` 驱动的透明度滑块生效。
 2. **Monaco Editor 与终端代码块隔离**
    - 验证代码编辑框（`.monaco-editor`）、Diff 对比区与终端（`.xterm`）未被错误透明化，保持深色/浅色高对比度可读性。
-3. **汉化与 i18n 注入验证**
-   - 检查 `injectI18n` 在 `dom-ready` 下的注入情况。
-   - 验证界面元素、菜单项与托盘文本是否正确按所选语言呈现。
+3. **官方 i18n 验证（2.43+）**
+   - Gravityless 不再注入任何汉化文本（渲染层与桌面菜单插件已移除）；验证 Antigravity 界面语言跟随其自身官方设置（`agy.locale`），且 Gravityless 语言页仅切换自身界面。
 
 ---
 
 ## 四、号池捕获与配额探针协议验证
 
-1. **OAuth 捕获链路验证**
-   - 触发一次登录，验证一次性沙盒重定向 `antigravity://` 协议是否被宿主拦截捕获并写入 `accounts.json`。
-2. **配额探针端点验证**
-   - 验证 `https://cloudcode-pa.googleapis.com/v1internal:retrieveUserQuotaSummary` 接口连通性。
-   - 确认响应包含 `5h`（5小时平滑滚动窗口）与 `weekly`（7天周套餐窗口）分组。
+1. **OAuth 捕获链路验证（2.43+）**
+   - 登录改走 loopback 回调（`http://localhost:<port>/auth/callback`，由 language_server 自行收码换票），`antigravity://` 只剩成功页回跳。触发一次登录，验证沙盒登录成功后 Gravityless 能从统一槽 `gemini:antigravity-unified`（或 `jetski-standalone-oauth-token-unified` / `oauth_creds.json` 回退文件）捕获并写入 `accounts.json`；旧槽 `gemini:antigravity` 不再写入，也不再被读取。
+   - 验证实例启动免登录：启动时写入统一槽 blob（`auth_method`/`unified=true`/`writer_id`）并创建 `antigravity-unified-session` 标志，LS 应直接进入已登录状态。
+2. **配额探针端点验证（2.43+）**
+   - 验证 `https://cloudcode-pa.googleapis.com/v1internal:loadCodeAssist` 返回 `allowedTiers`（含 `id`/`name`/`usesGcpTos`，无 `paidTier/currentTier`/项目 ID）。
+   - 验证 `retrieveUserQuotaSummary` 返回单个 `All Models` 分组：bucket 只有 `bucketId`/`displayName`/`remainingFraction`（每个模型的“最接近上限窗口”余量），无 window/reset 字段。Gravityless 按 bucket 分 Gemini / Claude 池展示，不再有 5h/weekly 拆分。
    - 验证 Access Token 过期时（>1h）能够自动通过 Refresh Token 完成换票，无 401 报错。
 
 ---

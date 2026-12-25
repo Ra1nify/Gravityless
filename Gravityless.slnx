@@ -3,4 +3,7 @@
     <Project Path="src/Gravityless.App/Gravityless.App.csproj" />
     <Project Path="src/Gravityless.Core/Gravityless.Core.csproj" />
   </Folder>
+  <Folder Name="/tests/">
+    <Project Path="tests/Gravityless.Core.Tests/Gravityless.Core.Tests.csproj" />
+  </Folder>
 </Solution>
