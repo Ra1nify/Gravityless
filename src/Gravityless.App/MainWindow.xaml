@@ -1226,13 +1226,67 @@
                                             <StackPanel Orientation="Horizontal" Margin="12,4,0,0" Visibility="{Binding ShowQuotaSummary, Converter={StaticResource BoolToVisibility}}">
                                                 <StackPanel Orientation="Horizontal" Margin="0,0,14,0" Visibility="{Binding ShowGeminiBar, Converter={StaticResource BoolToVisibility}}">
                                                     <TextBlock Text="Gemini" FontSize="11" Foreground="{DynamicResource TextFillColorPrimaryBrush}" Opacity="0.6" VerticalAlignment="Center" Margin="0,0,6,0"/>
-                                                    <ProgressBar Width="56" Height="4" Minimum="0" Maximum="100" Value="{Binding GeminiPercent, Mode=OneWay}" VerticalAlignment="Center" Margin="0,0,6,0"/>
-                                                    <TextBlock Text="{Binding GeminiPercentText}" FontSize="11" FontFamily="Consolas" Foreground="{DynamicResource TextFillColorPrimaryBrush}" Opacity="0.78" VerticalAlignment="Center"/>
+                                                    <ProgressBar Width="56" Height="4" Minimum="0" Maximum="100" Value="{Binding GeminiPercent, Mode=OneWay}" VerticalAlignment="Center" Margin="0,0,6,0">
+                                                        <ProgressBar.Style>
+                                                            <Style TargetType="ProgressBar" BasedOn="{StaticResource {x:Type ProgressBar}}">
+                                                                <Style.Triggers>
+                                                                    <DataTrigger Binding="{Binding IsGeminiLow}" Value="True">
+                                                                        <Setter Property="Foreground" Value="{DynamicResource StatusCautionBrush}"/>
+                                                                    </DataTrigger>
+                                                                    <DataTrigger Binding="{Binding IsGeminiEmpty}" Value="True">
+                                                                        <Setter Property="Foreground" Value="{DynamicResource StatusCriticalBrush}"/>
+                                                                    </DataTrigger>
+                                                                </Style.Triggers>
+                                                            </Style>
+                                                        </ProgressBar.Style>
+                                                    </ProgressBar>
+                                                    <TextBlock Text="{Binding GeminiPercentText}" FontSize="11" FontFamily="Consolas" Opacity="0.82" VerticalAlignment="Center">
+                                                        <TextBlock.Style>
+                                                            <Style TargetType="TextBlock">
+                                                                <Setter Property="Foreground" Value="{DynamicResource TextFillColorPrimaryBrush}"/>
+                                                                <Style.Triggers>
+                                                                    <DataTrigger Binding="{Binding IsGeminiLow}" Value="True">
+                                                                        <Setter Property="Foreground" Value="{DynamicResource StatusCautionBrush}"/>
+                                                                    </DataTrigger>
+                                                                    <DataTrigger Binding="{Binding IsGeminiEmpty}" Value="True">
+                                                                        <Setter Property="Foreground" Value="{DynamicResource StatusCriticalBrush}"/>
+                                                                    </DataTrigger>
+                                                                </Style.Triggers>
+                                                            </Style>
+                                                        </TextBlock.Style>
+                                                    </TextBlock>
                                                 </StackPanel>
                                                 <StackPanel Orientation="Horizontal" Margin="0,0,14,0" Visibility="{Binding ShowClaudeBar, Converter={StaticResource BoolToVisibility}}">
                                                     <TextBlock Text="Claude" FontSize="11" Foreground="{DynamicResource TextFillColorPrimaryBrush}" Opacity="0.6" VerticalAlignment="Center" Margin="0,0,6,0"/>
-                                                    <ProgressBar Width="56" Height="4" Minimum="0" Maximum="100" Value="{Binding ClaudePercent, Mode=OneWay}" VerticalAlignment="Center" Margin="0,0,6,0"/>
-                                                    <TextBlock Text="{Binding ClaudePercentText}" FontSize="11" FontFamily="Consolas" Foreground="{DynamicResource TextFillColorPrimaryBrush}" Opacity="0.78" VerticalAlignment="Center"/>
+                                                    <ProgressBar Width="56" Height="4" Minimum="0" Maximum="100" Value="{Binding ClaudePercent, Mode=OneWay}" VerticalAlignment="Center" Margin="0,0,6,0">
+                                                        <ProgressBar.Style>
+                                                            <Style TargetType="ProgressBar" BasedOn="{StaticResource {x:Type ProgressBar}}">
+                                                                <Style.Triggers>
+                                                                    <DataTrigger Binding="{Binding IsClaudeLow}" Value="True">
+                                                                        <Setter Property="Foreground" Value="{DynamicResource StatusCautionBrush}"/>
+                                                                    </DataTrigger>
+                                                                    <DataTrigger Binding="{Binding IsClaudeEmpty}" Value="True">
+                                                                        <Setter Property="Foreground" Value="{DynamicResource StatusCriticalBrush}"/>
+                                                                    </DataTrigger>
+                                                                </Style.Triggers>
+                                                            </Style>
+                                                        </ProgressBar.Style>
+                                                    </ProgressBar>
+                                                    <TextBlock Text="{Binding ClaudePercentText}" FontSize="11" FontFamily="Consolas" Opacity="0.82" VerticalAlignment="Center">
+                                                        <TextBlock.Style>
+                                                            <Style TargetType="TextBlock">
+                                                                <Setter Property="Foreground" Value="{DynamicResource TextFillColorPrimaryBrush}"/>
+                                                                <Style.Triggers>
+                                                                    <DataTrigger Binding="{Binding IsClaudeLow}" Value="True">
+                                                                        <Setter Property="Foreground" Value="{DynamicResource StatusCautionBrush}"/>
+                                                                    </DataTrigger>
+                                                                    <DataTrigger Binding="{Binding IsClaudeEmpty}" Value="True">
+                                                                        <Setter Property="Foreground" Value="{DynamicResource StatusCriticalBrush}"/>
+                                                                    </DataTrigger>
+                                                                </Style.Triggers>
+                                                            </Style>
+                                                        </TextBlock.Style>
+                                                    </TextBlock>
                                                 </StackPanel>
                                                 <TextBlock Text="{Binding QuotaSummaryText}" ToolTip="{Binding QuotaSummaryText}" FontSize="11" FontFamily="Consolas" Foreground="{DynamicResource TextFillColorPrimaryBrush}" Opacity="0.52" VerticalAlignment="Center" TextTrimming="CharacterEllipsis"/>
                                             </StackPanel>

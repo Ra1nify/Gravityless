@@ -304,16 +304,53 @@ public class ProjectService
     {
         foreach (var suffix in SqliteSiblingSuffixes)
         {
-            try
+            var path = dbPath + suffix;
+            for (int attempt = 1; attempt <= 2; attempt++)
             {
-                var path = dbPath + suffix;
-                if (File.Exists(path)) File.Delete(path);
-            }
-            catch (Exception ex)
-            {
-                DiagLog.Swallowed("sqlite-sibling-delete", ex);
+                try
+                {
+                    if (File.Exists(path)) File.Delete(path);
+                    break;
+                }
+                catch (IOException) when (attempt < 2)
+                {
+                    Thread.Sleep(80);
+                }
+                catch (Exception ex)
+                {
+                    DiagLog.Swallowed("sqlite-sibling-delete", ex);
+                    break;
+                }
             }
         }
+    }
+
+    /// <summary>Copies a SQLite database safely using the online backup API when a WAL file exists.</summary>
+    public static void SafeBackupSqlite(string srcDbPath, string dstDbPath)
+    {
+        var dstDir = Path.GetDirectoryName(dstDbPath);
+        if (!string.IsNullOrEmpty(dstDir)) Directory.CreateDirectory(dstDir);
+
+        var tempDst = dstDbPath + ".bak.tmp";
+        if (File.Exists(tempDst)) File.Delete(tempDst);
+
+        if (File.Exists(srcDbPath + "-wal"))
+        {
+            using (var src = new SqliteConnection($"Data Source={srcDbPath};Mode=ReadOnly;Pooling=False"))
+            using (var dst = new SqliteConnection($"Data Source={tempDst};Pooling=False"))
+            {
+                src.Open();
+                dst.Open();
+                src.BackupDatabase(dst);
+            }
+            DeleteSqliteSiblings(dstDbPath);
+            File.Move(tempDst, dstDbPath, overwrite: true);
+            return;
+        }
+
+        File.Copy(srcDbPath, tempDst, overwrite: true);
+        DeleteSqliteSiblings(dstDbPath);
+        File.Move(tempDst, dstDbPath, overwrite: true);
     }
 
     /// <summary>Checks whether a file exists and is a valid, readable SQLite database.</summary>
@@ -2391,72 +2428,9 @@ public class ProjectService
             var steps = GetConversationTranscript(projectId, conversationId);
             var summaries = GetConversations(projectId);
             var summary = summaries.FirstOrDefault(s => s.ConversationId == conversationId);
-            var title = string.IsNullOrWhiteSpace(summary?.Title) ? "会话记录" : summary.Title;
-
-            var sb = new StringBuilder();
-            sb.AppendLine($"# {title}");
-            sb.AppendLine();
-            sb.AppendLine($"> **会话 ID**: `{conversationId}`  ");
-            sb.AppendLine($"> **最后修改**: {summary?.FormattedTime ?? DateTime.Now.ToString("yyyy-MM-dd HH:mm:ss")}  ");
-            sb.AppendLine($"> **总步数**: {steps.Count} 步  ");
-            sb.AppendLine();
-            sb.AppendLine("---");
-            sb.AppendLine();
-
-            foreach (var step in steps)
-            {
-                if (step.IsUser)
-                {
-                    sb.AppendLine($"### 👤 用户 ({step.FormattedTime})");
-                    sb.AppendLine();
-                    var cleanContent = step.Content;
-                    if (cleanContent.Contains("<USER_REQUEST>") && cleanContent.Contains("</USER_REQUEST>"))
-                    {
-                        var start = cleanContent.IndexOf("<USER_REQUEST>") + 14;
-                        var end = cleanContent.IndexOf("</USER_REQUEST>");
-                        cleanContent = cleanContent.Substring(start, end - start).Trim();
-                    }
-                    sb.AppendLine(cleanContent);
-                    sb.AppendLine();
-                }
-                else if (step.IsModel)
-                {
-                    sb.AppendLine($"### 🤖 Antigravity ({step.FormattedTime})");
-                    sb.AppendLine();
-                    if (!string.IsNullOrWhiteSpace(step.Thinking))
-                    {
-                        sb.AppendLine("> [!NOTE] 思考过程 (Thinking)");
-                        sb.AppendLine("> " + step.Thinking.Replace("\n", "\n> "));
-                        sb.AppendLine();
-                    }
-                    if (!string.IsNullOrEmpty(step.ToolName))
-                    {
-                        sb.AppendLine($"- **执行工具**: `{step.ToolName}` {(!string.IsNullOrEmpty(step.ToolSummary) ? $"({step.ToolSummary})" : "")}");
-                        if (!string.IsNullOrEmpty(step.ToolArgs))
-                        {
-                            sb.AppendLine("```json");
-                            sb.AppendLine(step.ToolArgs);
-                            sb.AppendLine("```");
-                        }
-                        sb.AppendLine();
-                    }
-                    if (!string.IsNullOrWhiteSpace(step.Content))
-                    {
-                        sb.AppendLine(step.Content);
-                        sb.AppendLine();
-                    }
-                }
-                else if (step.IsToolOutput)
-                {
-                    sb.AppendLine($"<details><summary>🛠️ 工具输出 (步骤 {step.StepIndex})</summary>");
-                    sb.AppendLine();
-                    sb.AppendLine("```");
-                    sb.AppendLine(step.Content);
-                    sb.AppendLine("```");
-                    sb.AppendLine("</details>");
-                    sb.AppendLine();
-                }
-            }
+            var project = FindProject(projectId);
+            var title = string.IsNullOrWhiteSpace(summary?.Title) ? "Conversation" : summary.Title.Trim();
+            var updatedAt = summary?.FormattedTime ?? DateTime.Now.ToString("yyyy-MM-dd HH:mm:ss");
 
             var dir = Path.GetDirectoryName(targetFilePath);
             if (!string.IsNullOrEmpty(dir) && !Directory.Exists(dir))
@@ -2464,7 +2438,24 @@ public class ProjectService
                 Directory.CreateDirectory(dir);
             }
 
-            File.WriteAllText(targetFilePath, sb.ToString(), Encoding.UTF8);
+            var content = BuildAiNativeMarkdown(
+                conversationId,
+                project?.Name ?? projectId,
+                title,
+                updatedAt,
+                steps,
+                out var toolEventsJsonl);
+
+            File.WriteAllText(targetFilePath, content, new UTF8Encoding(false));
+
+            if (!string.IsNullOrEmpty(toolEventsJsonl))
+            {
+                var baseName = Path.Combine(
+                    dir ?? string.Empty,
+                    Path.GetFileNameWithoutExtension(targetFilePath));
+                File.WriteAllText(baseName + ".tools.jsonl", toolEventsJsonl, new UTF8Encoding(false));
+            }
+
             return true;
         }
         catch (Exception ex)
@@ -2472,6 +2463,172 @@ public class ProjectService
             errorMessage = ex.Message;
             return false;
         }
+    }
+
+    /// <summary>Builds a compact, indexed AI-native Markdown transcript plus optional tool JSONL sidecar.</summary>
+    public static string BuildAiNativeMarkdown(
+        string conversationId,
+        string projectName,
+        string title,
+        string updatedAt,
+        IReadOnlyList<TranscriptStepItem> steps,
+        out string toolEventsJsonl)
+    {
+        static string CleanUserRequest(string raw)
+        {
+            if (string.IsNullOrEmpty(raw)) return string.Empty;
+            const string open = "<USER_REQUEST>";
+            const string close = "</USER_REQUEST>";
+            var s = raw.IndexOf(open, StringComparison.Ordinal);
+            var e = raw.IndexOf(close, StringComparison.Ordinal);
+            if (s >= 0 && e > s) return raw.Substring(s + open.Length, e - s - open.Length).Trim();
+            return raw.Trim();
+        }
+
+        static string SingleLinePreview(string text, int maxLen = 80)
+        {
+            var one = string.Join(" ", text.Split((char[]?)null, StringSplitOptions.RemoveEmptyEntries));
+            return one.Length <= maxLen ? one : one[..maxLen] + "...";
+        }
+
+        static string YamlQuote(string s) => "\"" + s.Replace("\\", "\\\\").Replace("\"", "\\\"").Replace("\r", "").Replace("\n", " ") + "\"";
+
+        var turns = new List<(string Id, string Time, string UserText, List<TranscriptStepItem> Responses)>();
+        var filesTouched = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
+        var toolLog = new StringBuilder();
+
+        foreach (var step in steps)
+        {
+            if (step.IsUser)
+            {
+                var id = $"T{turns.Count + 1:D3}";
+                turns.Add((id, step.FormattedTime, CleanUserRequest(step.Content), []));
+            }
+            else if (turns.Count > 0)
+            {
+                turns[^1].Responses.Add(step);
+            }
+            else
+            {
+                turns.Add(("T001", step.FormattedTime, string.Empty, [step]));
+            }
+
+            if (step.IsModel && !string.IsNullOrEmpty(step.ToolArgs))
+            {
+                try
+                {
+                    using var doc = System.Text.Json.JsonDocument.Parse(step.ToolArgs);
+                    if (doc.RootElement.ValueKind == System.Text.Json.JsonValueKind.Object)
+                    {
+                        foreach (var propName in new[] { "Path", "AbsolutePath", "TargetFile" })
+                        {
+                            if (doc.RootElement.TryGetProperty(propName, out var pv) && pv.ValueKind == System.Text.Json.JsonValueKind.String)
+                            {
+                                var fp = pv.GetString();
+                                if (!string.IsNullOrWhiteSpace(fp)) filesTouched.Add(fp);
+                            }
+                        }
+                    }
+                }
+                catch { }
+            }
+
+            if ((step.IsModel && !string.IsNullOrEmpty(step.ToolName)) || step.IsToolOutput)
+            {
+                var rec = new System.Text.Json.Nodes.JsonObject
+                {
+                    ["step"] = step.StepIndex,
+                    ["kind"] = step.IsToolOutput ? "output" : "call",
+                    ["time"] = step.FormattedTime,
+                };
+                if (!string.IsNullOrEmpty(step.ToolName)) rec["tool"] = step.ToolName;
+                if (!string.IsNullOrEmpty(step.ToolSummary)) rec["summary"] = step.ToolSummary;
+                if (!string.IsNullOrEmpty(step.ToolArgs)) rec["args"] = step.ToolArgs;
+                if (step.IsToolOutput) rec["output"] = step.Content;
+                toolLog.AppendLine(rec.ToJsonString());
+            }
+        }
+
+        toolEventsJsonl = toolLog.ToString();
+
+        var sb = new StringBuilder();
+        sb.AppendLine("---");
+        sb.AppendLine($"conversation_id: {conversationId}");
+        sb.AppendLine($"project: {YamlQuote(projectName)}");
+        sb.AppendLine($"title: {YamlQuote(title)}");
+        sb.AppendLine($"updated_at: {YamlQuote(updatedAt)}");
+        sb.AppendLine($"turns: {turns.Count}");
+        sb.AppendLine($"steps: {steps.Count}");
+        if (filesTouched.Count > 0)
+        {
+            sb.AppendLine("files_touched:");
+            foreach (var f in filesTouched.Take(50).OrderBy(x => x, StringComparer.OrdinalIgnoreCase))
+            {
+                sb.AppendLine($"  - {YamlQuote(f)}");
+            }
+        }
+        sb.AppendLine("---");
+        sb.AppendLine();
+        sb.AppendLine($"# {title}");
+        sb.AppendLine();
+
+        if (turns.Count > 0)
+        {
+            sb.AppendLine("## Index");
+            sb.AppendLine();
+            sb.AppendLine("| Turn | Time | Request |");
+            sb.AppendLine("| --- | --- | --- |");
+            foreach (var t in turns)
+            {
+                var preview = SingleLinePreview(t.UserText).Replace("|", "\\|");
+                sb.AppendLine($"| [{t.Id}](#{t.Id.ToLowerInvariant()}) | {t.Time} | {preview} |");
+            }
+            sb.AppendLine();
+        }
+
+        foreach (var t in turns)
+        {
+            sb.AppendLine($"## [{t.Id}] {t.Time} user");
+            sb.AppendLine();
+            if (!string.IsNullOrWhiteSpace(t.UserText))
+            {
+                sb.AppendLine(t.UserText);
+                sb.AppendLine();
+            }
+
+            var toolLines = new List<string>();
+            var assistantBlocks = new List<string>();
+            foreach (var r in t.Responses)
+            {
+                if (r.IsModel && !string.IsNullOrEmpty(r.ToolName))
+                {
+                    var label = string.IsNullOrEmpty(r.ToolSummary) ? r.ToolName : $"{r.ToolName}: {r.ToolSummary}";
+                    toolLines.Add($"- [step {r.StepIndex}] {label}");
+                }
+                if (r.IsModel && !string.IsNullOrWhiteSpace(r.Content))
+                {
+                    assistantBlocks.Add(r.Content.Trim());
+                }
+            }
+
+            if (toolLines.Count > 0 || assistantBlocks.Count > 0)
+            {
+                sb.AppendLine("### assistant");
+                sb.AppendLine();
+                if (toolLines.Count > 0)
+                {
+                    foreach (var tl in toolLines) sb.AppendLine(tl);
+                    sb.AppendLine();
+                }
+                foreach (var block in assistantBlocks)
+                {
+                    sb.AppendLine(block);
+                    sb.AppendLine();
+                }
+            }
+        }
+
+        return sb.ToString();
     }
 
     public bool ExportAllConversationsToMarkdown(string projectId, string targetDirectoryPath, out int exportedCount, out string errorMessage)

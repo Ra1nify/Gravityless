@@ -3358,10 +3358,14 @@ public class AccountDisplayItem
     public bool ShowGeminiBar { get; set; }
     public double GeminiPercent { get; set; }
     public string GeminiPercentText { get; set; } = string.Empty;
+    public bool IsGeminiLow => ShowGeminiBar && GeminiPercent > 0 && GeminiPercent < 15;
+    public bool IsGeminiEmpty => ShowGeminiBar && GeminiPercent <= 0;
 
     public bool ShowClaudeBar { get; set; }
     public double ClaudePercent { get; set; }
     public string ClaudePercentText { get; set; } = string.Empty;
+    public bool IsClaudeLow => ShowClaudeBar && ClaudePercent > 0 && ClaudePercent < 15;
+    public bool IsClaudeEmpty => ShowClaudeBar && ClaudePercent <= 0;
 
     public bool ShowUnlock => IsRunning;
 }

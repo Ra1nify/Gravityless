@@ -19,6 +19,7 @@ public class InstanceService
     private readonly ProjectService _projectService;
     private readonly List<InstanceProfile> _instances = [];
     private readonly Dictionary<string, Process> _runningProcesses = [];
+    private readonly object _memorySyncLock = new();
 
     /// <summary>Shared with the capture flow; both touch the same global credential slot.</summary>
     private static SemaphoreSlim CredentialSlotLock => CredentialManager.SlotLock;
@@ -433,7 +434,11 @@ public class InstanceService
         SetupStorageMatrix(inst, instAntigravity, instConfig);
 
         // Materialize bound project memory stores (one or many) as real directories without junctions.
-        SetupProjectMemoryMount(inst, boundProjects, instGemini, instAntigravity, instUserData);
+        // Serialize with exit harvesting so launch never races an in-flight write-back.
+        lock (_memorySyncLock)
+        {
+            SetupProjectMemoryMount(inst, boundProjects, instGemini, instAntigravity, instUserData);
+        }
 
         // Isolate credentials per instance using AGY_CLI_FORCE_FILE_TOKEN_STORAGE=1 and
         // .gemini/jetski-standalone-oauth-token so concurrent instances never contend over
@@ -611,17 +616,26 @@ public class InstanceService
                 // No WAL means nothing to merge; opening would only create and drop one.
                 if (!File.Exists(db + "-wal")) continue;
 
-                try
+                for (int attempt = 1; attempt <= 3; attempt++)
                 {
-                    using var conn = new SqliteConnection($"Data Source={db};Default Timeout=5");
-                    conn.Open();
-                    using var cmd = conn.CreateCommand();
-                    cmd.CommandText = "PRAGMA wal_checkpoint(TRUNCATE);";
-                    cmd.ExecuteNonQuery();
-                }
-                catch (Exception ex)
-                {
-                    DiagLog.Swallowed("instance.checkpoint", ex);
+                    try
+                    {
+                        using var conn = new SqliteConnection($"Data Source={db};Default Timeout=5;Pooling=False");
+                        conn.Open();
+                        using var cmd = conn.CreateCommand();
+                        cmd.CommandText = "PRAGMA wal_checkpoint(TRUNCATE);";
+                        cmd.ExecuteNonQuery();
+                        break;
+                    }
+                    catch (Exception ex) when (attempt < 3)
+                    {
+                        DiagLog.Swallowed($"instance.checkpoint-retry-{attempt}", ex);
+                        Thread.Sleep(150);
+                    }
+                    catch (Exception ex)
+                    {
+                        DiagLog.Swallowed("instance.checkpoint", ex);
+                    }
                 }
             }
         }
@@ -634,13 +648,13 @@ public class InstanceService
 
         _runningProcesses.Remove(instanceId);
 
-        // Force every WAL into its main file before harvesting. A process killed mid-write
-        // leaves committed pages in -wal while the .db itself is still empty; harvest would
-        // then see a valid-looking but data-less file.
-        CheckpointInstanceDatabases(instanceGeminiDir);
-
-        // Harvest projects and memory on process exit.
-        ReconcileAndHarvestProjects(inst);
+        // Force every WAL into its main file and harvest projects/memory under the sync lock
+        // so a concurrent relaunch cannot read half-written memory directories.
+        lock (_memorySyncLock)
+        {
+            CheckpointInstanceDatabases(instanceGeminiDir);
+            ReconcileAndHarvestProjects(inst);
+        }
 
         if (!string.IsNullOrEmpty(inst.BoundAccountId))
         {
@@ -654,13 +668,16 @@ public class InstanceService
         SyncStorageMatrixOutput(inst, Path.Combine(instanceGeminiDir, "antigravity"), Path.Combine(instanceGeminiDir, "config"));
 
         // Write back conversations created or updated during the session (single or multi project).
-        if (boundProjects.Count == 1)
+        lock (_memorySyncLock)
         {
-            SyncSingleProjectOutput(inst, boundProjects[0], instanceGeminiDir);
-        }
-        else if (boundProjects.Count > 1)
-        {
-            SyncMultiProjectOutput(inst, boundProjects, instanceGeminiDir);
+            if (boundProjects.Count == 1)
+            {
+                SyncSingleProjectOutput(inst, boundProjects[0], instanceGeminiDir);
+            }
+            else if (boundProjects.Count > 1)
+            {
+                SyncMultiProjectOutput(inst, boundProjects, instanceGeminiDir);
+            }
         }
 
         foreach (var proj in boundProjects)
