@@ -540,16 +540,17 @@
                                             </StackPanel>
 
                                             <StackPanel Orientation="Horizontal" Margin="0,5,0,0">
-                                                <TextBlock Text="{Binding BoundAccountText}" FontSize="12" Foreground="{DynamicResource TextFillColorPrimaryBrush}" Opacity="0.65" TextTrimming="CharacterEllipsis" VerticalAlignment="Center"/>
+                                                <TextBlock Text="{Binding BoundAccountText}" ToolTip="{Binding BoundAccountTooltip}" FontSize="12" Foreground="{DynamicResource TextFillColorPrimaryBrush}" Opacity="0.65" TextTrimming="CharacterEllipsis" VerticalAlignment="Center"/>
                                                 <TextBlock Text=" · " FontSize="12" Foreground="{DynamicResource TextFillColorPrimaryBrush}" Opacity="0.4" VerticalAlignment="Center"/>
-                                                <TextBlock Text="{Binding BoundProjectText}" FontSize="12" Foreground="{DynamicResource TextFillColorPrimaryBrush}" Opacity="0.65" TextTrimming="CharacterEllipsis" VerticalAlignment="Center"/>
+                                                <TextBlock Text="{Binding BoundProjectText}" ToolTip="{Binding BoundProjectTooltip}" FontSize="12" Foreground="{DynamicResource TextFillColorPrimaryBrush}" Opacity="0.65" TextTrimming="CharacterEllipsis" VerticalAlignment="Center"/>
                                             </StackPanel>
                                         </StackPanel>
 
                                         <StackPanel Grid.Column="1" Orientation="Horizontal" HorizontalAlignment="Right" VerticalAlignment="Center">
-                                            <ui:Button AutomationProperties.AutomationId="InstanceRowLaunch" Content="{DynamicResource Instances_Launch}"
+                                            <ui:Button AutomationProperties.AutomationId="InstanceRowLaunch" Content="{Binding LaunchButtonText}"
                                                        Click="OnStartInstanceClicked"
                                                        Tag="{Binding Id}"
+                                                       IsEnabled="{Binding CanStart}"
                                                        Appearance="Primary"
                                                        Visibility="{Binding ShowStart, Converter={StaticResource BoolToVisibility}}"
                                                        Margin="0,0,6,0"
@@ -1222,9 +1223,19 @@
                                                 </TextBlock>
                                                 <TextBlock Text="{Binding BoundInstanceSubtitle}" FontSize="11.5" Foreground="{DynamicResource TextFillColorPrimaryBrush}" Opacity="0.55" Margin="10,0,0,0" VerticalAlignment="Center" Visibility="{Binding ShowBoundInstanceSubtitle, Converter={StaticResource BoolToVisibility}}" TextTrimming="CharacterEllipsis"/>
                                             </StackPanel>
-                                            <TextBlock Text="{Binding QuotaSummaryText}" ToolTip="{Binding QuotaSummaryText}" FontSize="11.5" FontFamily="Consolas" Foreground="{DynamicResource TextFillColorPrimaryBrush}" Opacity="0.78" Margin="12,4,0,0"
-                                                       Visibility="{Binding ShowQuotaSummary, Converter={StaticResource BoolToVisibility}}"
-                                                       TextWrapping="NoWrap" TextTrimming="CharacterEllipsis"/>
+                                            <StackPanel Orientation="Horizontal" Margin="12,4,0,0" Visibility="{Binding ShowQuotaSummary, Converter={StaticResource BoolToVisibility}}">
+                                                <StackPanel Orientation="Horizontal" Margin="0,0,14,0" Visibility="{Binding ShowGeminiBar, Converter={StaticResource BoolToVisibility}}">
+                                                    <TextBlock Text="Gemini" FontSize="11" Foreground="{DynamicResource TextFillColorPrimaryBrush}" Opacity="0.6" VerticalAlignment="Center" Margin="0,0,6,0"/>
+                                                    <ProgressBar Width="56" Height="4" Minimum="0" Maximum="100" Value="{Binding GeminiPercent, Mode=OneWay}" VerticalAlignment="Center" Margin="0,0,6,0"/>
+                                                    <TextBlock Text="{Binding GeminiPercentText}" FontSize="11" FontFamily="Consolas" Foreground="{DynamicResource TextFillColorPrimaryBrush}" Opacity="0.78" VerticalAlignment="Center"/>
+                                                </StackPanel>
+                                                <StackPanel Orientation="Horizontal" Margin="0,0,14,0" Visibility="{Binding ShowClaudeBar, Converter={StaticResource BoolToVisibility}}">
+                                                    <TextBlock Text="Claude" FontSize="11" Foreground="{DynamicResource TextFillColorPrimaryBrush}" Opacity="0.6" VerticalAlignment="Center" Margin="0,0,6,0"/>
+                                                    <ProgressBar Width="56" Height="4" Minimum="0" Maximum="100" Value="{Binding ClaudePercent, Mode=OneWay}" VerticalAlignment="Center" Margin="0,0,6,0"/>
+                                                    <TextBlock Text="{Binding ClaudePercentText}" FontSize="11" FontFamily="Consolas" Foreground="{DynamicResource TextFillColorPrimaryBrush}" Opacity="0.78" VerticalAlignment="Center"/>
+                                                </StackPanel>
+                                                <TextBlock Text="{Binding QuotaSummaryText}" ToolTip="{Binding QuotaSummaryText}" FontSize="11" FontFamily="Consolas" Foreground="{DynamicResource TextFillColorPrimaryBrush}" Opacity="0.52" VerticalAlignment="Center" TextTrimming="CharacterEllipsis"/>
+                                            </StackPanel>
                                         </StackPanel>
 
                                         <StackPanel Grid.Column="2" Orientation="Horizontal" HorizontalAlignment="Right" VerticalAlignment="Center">
@@ -1336,7 +1347,7 @@
                                     <Border Height="1" Background="{DynamicResource ControlStrokeColorDefaultBrush}" Opacity="0.35" Margin="0,2,0,14"/>
 
                                     <StackPanel MaxWidth="560" HorizontalAlignment="Left">
-                                    <Grid Margin="0,0,0,12">
+                                    <Grid Margin="0,0,0,10">
                                         <Grid.ColumnDefinitions>
                                             <ColumnDefinition Width="140"/>
                                             <ColumnDefinition Width="*"/>
@@ -1352,6 +1363,8 @@
                                         <TextBlock Grid.Column="2" x:Name="MicaOpacityLabel" Text="28%" Foreground="{DynamicResource TextFillColorPrimaryBrush}" VerticalAlignment="Center" HorizontalAlignment="Right" FontWeight="SemiBold"/>
                                     </Grid>
 
+                                    <Expander Header="{DynamicResource Appearance_AdvancedMaterialHeader}" IsExpanded="False" Margin="0,4,0,0" Padding="0,8,0,0">
+                                    <StackPanel>
                                     <Grid Margin="0,0,0,10">
                                         <Grid.ColumnDefinitions>
                                             <ColumnDefinition Width="140"/>
@@ -1419,6 +1432,8 @@
                                                 VerticalAlignment="Center"/>
                                         <TextBlock Grid.Column="2" x:Name="NoiseBaseLabel" Text="35%" Foreground="{DynamicResource TextFillColorPrimaryBrush}" VerticalAlignment="Center" HorizontalAlignment="Right" FontWeight="SemiBold"/>
                                     </Grid>
+                                    </StackPanel>
+                                    </Expander>
                                     </StackPanel>
 
                                 </StackPanel>

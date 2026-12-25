@@ -144,4 +144,32 @@ public class CredentialCodecTests
             if (Directory.Exists(dir)) Directory.Delete(dir, recursive: true);
         }
     }
+
+    [Fact]
+    public void ClearTransientGeminiCredentialFiles_RemovesAllStaleFiles()
+    {
+        var dir = Path.Combine(Path.GetTempPath(), "gl_clear_test_" + Guid.NewGuid().ToString("N"));
+        try
+        {
+            var cacheDir = Path.Combine(dir, "cache");
+            Directory.CreateDirectory(cacheDir);
+            var files = new[]
+            {
+                Path.Combine(dir, AccountPoolService.StandaloneOAuthTokenFileName),
+                Path.Combine(dir, AccountPoolService.StandaloneOAuthTokenUnifiedFileName),
+                Path.Combine(dir, AccountPoolService.UnifiedSessionFlagFileName),
+                Path.Combine(dir, AccountPoolService.OAuthCredsFileName),
+                Path.Combine(cacheDir, AccountPoolService.KeyringUnavailableMarkerFileName),
+            };
+            foreach (var f in files) File.WriteAllText(f, "x");
+
+            AccountPoolService.ClearTransientGeminiCredentialFiles(dir);
+
+            foreach (var f in files) Assert.False(File.Exists(f));
+        }
+        finally
+        {
+            if (Directory.Exists(dir)) Directory.Delete(dir, recursive: true);
+        }
+    }
 }

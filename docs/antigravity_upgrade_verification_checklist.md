@@ -60,7 +60,8 @@
 
 1. **OAuth 捕获链路验证（2.43+）**
    - 登录改走 loopback 回调（`http://localhost:<port>/auth/callback`，由 language_server 自行收码换票），`antigravity://` 只剩成功页回跳。触发一次登录，验证沙盒登录成功后 Gravityless 能从统一槽 `gemini:antigravity-unified`（或 `jetski-standalone-oauth-token-unified` / `oauth_creds.json` 回退文件）捕获并写入 `accounts.json`；旧槽 `gemini:antigravity` 不再写入，也不再被读取。
-   - 验证实例启动免登录：启动时写入统一槽 blob（`auth_method`/`unified=true`/`writer_id`）并创建 `antigravity-unified-session` 标志，LS 应直接进入已登录状态。
+   - 验证实例启动免登录与文件隔离：启动时设置 `AGY_CLI_FORCE_FILE_TOKEN_STORAGE=1` 并写入各实例独享的 `.gemini/jetski-standalone-oauth-token`（非 `unified`、`auth_method: "oauth2"`，不创建 `antigravity-unified-session`），LS 应直接进入已登录状态且日志出现 `Using file-based token storage because AGY_CLI_FORCE_FILE_TOKEN_STORAGE is set`。
+   - 必测双实例不同账号并行与过期 `access_token` 自动轮换回写文件。
 2. **配额探针端点验证（2.43+）**
    - 验证 `https://cloudcode-pa.googleapis.com/v1internal:loadCodeAssist` 返回 `allowedTiers`（含 `id`/`name`/`usesGcpTos`，无 `paidTier/currentTier`/项目 ID）。
    - 验证 `retrieveUserQuotaSummary` 返回单个 `All Models` 分组：bucket 只有 `bucketId`/`displayName`/`remainingFraction`（每个模型的“最接近上限窗口”余量），无 window/reset 字段。Gravityless 按 bucket 分 Gemini / Claude 池展示，不再有 5h/weekly 拆分。

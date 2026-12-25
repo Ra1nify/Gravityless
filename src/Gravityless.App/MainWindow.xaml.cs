@@ -58,6 +58,7 @@ public partial class MainWindow
     private bool _isInitializingTheme;
     private readonly TrayIconService _trayService;
     private bool _isExplicitExit;
+    private readonly HashSet<string> _launchingInstanceIds = new(StringComparer.Ordinal);
 
     public MainWindow()
     {
@@ -770,6 +771,8 @@ public partial class MainWindow
                 : (!string.IsNullOrEmpty(acc.BoundInstanceId) ? string.Format(LocalizationService.GetString("Accounts_BoundInstanceIdFormat", "绑定实例 ID: {0}"), acc.BoundInstanceId) : "");
             string quotaText = acc.QuotaCardSummaryText;
             string tierBadge = acc.FormatTierSummary();
+            var gemFrac = acc.GeminiRemainingFraction;
+            var claudeFrac = acc.ClaudeGptRemainingFraction;
             _accountDisplayList.Add(new AccountDisplayItem
             {
                 Id = acc.Id,
@@ -786,7 +789,13 @@ public partial class MainWindow
                 BoundInstanceSubtitle = boundSubtitle,
                 ShowBoundInstanceSubtitle = !string.IsNullOrEmpty(boundSubtitle),
                 QuotaSummaryText = quotaText,
-                ShowQuotaSummary = !string.IsNullOrEmpty(quotaText)
+                ShowQuotaSummary = !string.IsNullOrEmpty(quotaText) || gemFrac.HasValue || claudeFrac.HasValue,
+                ShowGeminiBar = gemFrac.HasValue,
+                GeminiPercent = gemFrac.HasValue ? Math.Clamp(gemFrac.Value * 100.0, 0, 100) : 0,
+                GeminiPercentText = gemFrac.HasValue ? $"{(int)Math.Round(gemFrac.Value * 100)}%" : string.Empty,
+                ShowClaudeBar = claudeFrac.HasValue,
+                ClaudePercent = claudeFrac.HasValue ? Math.Clamp(claudeFrac.Value * 100.0, 0, 100) : 0,
+                ClaudePercentText = claudeFrac.HasValue ? $"{(int)Math.Round(claudeFrac.Value * 100)}%" : string.Empty
             });
         }
         UpdateOverviewWorkspaceSummary();
@@ -845,7 +854,7 @@ public partial class MainWindow
         var projectsList = _projectService.Projects;
         foreach (var inst in _instanceService.Instances)
         {
-            _instanceDisplayList.Add(new InstanceDisplayItem(inst, accountsList, projectsList));
+            _instanceDisplayList.Add(new InstanceDisplayItem(inst, accountsList, projectsList, _launchingInstanceIds.Contains(inst.Id)));
         }
         if (InstancesEmptyState != null)
         {
@@ -1133,6 +1142,21 @@ public partial class MainWindow
     }
 
     private async Task StartInstanceByIdAsync(string instId)
+    {
+        if (!_launchingInstanceIds.Add(instId)) return;
+        RefreshInstancesUi();
+        try
+        {
+            await StartInstanceByIdCoreAsync(instId);
+        }
+        finally
+        {
+            _launchingInstanceIds.Remove(instId);
+            RefreshInstancesUi();
+        }
+    }
+
+    private async Task StartInstanceByIdCoreAsync(string instId)
     {
         // Projects held by another live instance cannot be mounted twice: the shared SQLite
         // conversation store would be written concurrently. Offer to skip them instead of
@@ -3331,6 +3355,14 @@ public class AccountDisplayItem
 
     public bool ShowQuotaSummary { get; set; }
 
+    public bool ShowGeminiBar { get; set; }
+    public double GeminiPercent { get; set; }
+    public string GeminiPercentText { get; set; } = string.Empty;
+
+    public bool ShowClaudeBar { get; set; }
+    public double ClaudePercent { get; set; }
+    public string ClaudePercentText { get; set; } = string.Empty;
+
     public bool ShowUnlock => IsRunning;
 }
 public class InstanceDisplayItem
@@ -3350,7 +3382,14 @@ public class InstanceDisplayItem
     }
 
     public string BoundAccountText { get; }
+    public string BoundAccountTooltip { get; }
     public string BoundProjectText { get; }
+    public string BoundProjectTooltip { get; }
+    public bool IsLaunching { get; }
+    public bool CanStart => !IsLaunching;
+    public string LaunchButtonText => IsLaunching
+        ? LocalizationService.GetString("Instances_Launching", "启动中…")
+        : LocalizationService.GetString("Instances_Launch", "启动");
 
     public bool ShareSkills
     {
@@ -3403,33 +3442,48 @@ public class InstanceDisplayItem
     public bool ShowStart => !_profile.IsRunning;
     public bool ShowStop => _profile.IsRunning;
 
-    public InstanceDisplayItem(InstanceProfile profile, List<AccountProfile> availableAccounts, IReadOnlyList<ProjectProfile>? allProjects = null)
+    public InstanceDisplayItem(InstanceProfile profile, List<AccountProfile> availableAccounts, IReadOnlyList<ProjectProfile>? allProjects = null, bool isLaunching = false)
     {
         _profile = profile;
         AvailableAccounts = availableAccounts;
+        IsLaunching = isLaunching;
 
         var boundAccount = string.IsNullOrEmpty(_profile.BoundAccountId)
             ? null
             : availableAccounts.FirstOrDefault(a => string.Equals(a.Id, _profile.BoundAccountId, StringComparison.OrdinalIgnoreCase));
         var accountValue = boundAccount?.Email ?? LocalizationService.GetString("Instances_AccountGuestTag", "游客沙盒");
-        BoundAccountText = string.Format(
-            LocalizationService.GetString("Instances_AccountLabelFormat", "账号: {0}"),
-            accountValue);
+        var quotaSnippet = boundAccount?.QuotaCardSummaryText;
+        BoundAccountText = !string.IsNullOrWhiteSpace(quotaSnippet)
+            ? $"{string.Format(LocalizationService.GetString("Instances_AccountLabelFormat", "账号: {0}"), accountValue)} ({quotaSnippet})"
+            : string.Format(LocalizationService.GetString("Instances_AccountLabelFormat", "账号: {0}"), accountValue);
+        BoundAccountTooltip = BoundAccountText;
 
-        // Bound projects resolve to names; unresolved ids fall back to a count.
+        // Bound projects fold to 3 names + remainder count; full list stays in tooltip.
         if (allProjects != null && _profile.BoundProjectIds.Count > 0)
         {
             var names = allProjects
                 .Where(p => _profile.BoundProjectIds.Contains(p.Id))
                 .Select(p => p.Name)
                 .ToList();
-            BoundProjectText = names.Count > 0 
-                ? string.Format(LocalizationService.GetString("Instances_BoundProjectFormat", "项目: {0}"), string.Join(", ", names)) 
-                : string.Format(LocalizationService.GetString("Instances_BoundProjectCountFormat", "项目: {0} 个"), _profile.BoundProjectIds.Count);
+            if (names.Count > 0)
+            {
+                const int maxVisible = 3;
+                var shown = names.Count > maxVisible
+                    ? $"{string.Join(", ", names.Take(maxVisible))} +{names.Count - maxVisible}"
+                    : string.Join(", ", names);
+                BoundProjectText = string.Format(LocalizationService.GetString("Instances_BoundProjectFormat", "项目: {0}"), shown);
+                BoundProjectTooltip = string.Join(", ", names);
+            }
+            else
+            {
+                BoundProjectText = string.Format(LocalizationService.GetString("Instances_BoundProjectCountFormat", "项目: {0} 个"), _profile.BoundProjectIds.Count);
+                BoundProjectTooltip = BoundProjectText;
+            }
         }
         else
         {
             BoundProjectText = LocalizationService.GetString("Instances_NoBoundProject", "项目: 无");
+            BoundProjectTooltip = BoundProjectText;
         }
     }
 }

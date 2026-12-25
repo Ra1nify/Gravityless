@@ -76,6 +76,7 @@
     <sys:String x:Key="Instances_SharePluginsTip">共享插件 (Plugins)</sys:String>
     <sys:String x:Key="Instances_ShareMcpTip">共享 MCP 服務</sys:String>
     <sys:String x:Key="Instances_Launch">啟動</sys:String>
+    <sys:String x:Key="Instances_Launching">啟動中…</sys:String>
     <sys:String x:Key="Instances_Stop">停止</sys:String>
     <sys:String x:Key="Instances_DeleteTip">刪除實例</sys:String>
     <sys:String x:Key="Instances_ConfigTip">設定實例與共享特性</sys:String>
@@ -178,6 +179,7 @@
     <sys:String x:Key="Appearance_MaterialMica">Mica</sys:String>
     <sys:String x:Key="Appearance_MaterialTabbed">Mica Alt（Tabbed）</sys:String>
     <sys:String x:Key="Appearance_OpacityLabel">主視窗透明度</sys:String>
+    <sys:String x:Key="Appearance_AdvancedMaterialHeader">進階材質參數</sys:String>
     <sys:String x:Key="Appearance_PopupOpacityLabel">彈窗透明度:</sys:String>
 
     <!-- Language View -->

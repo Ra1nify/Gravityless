@@ -76,6 +76,7 @@
     <sys:String x:Key="Instances_SharePluginsTip">Plugins teilen</sys:String>
     <sys:String x:Key="Instances_ShareMcpTip">MCP-Dienste teilen</sys:String>
     <sys:String x:Key="Instances_Launch">Starten</sys:String>
+    <sys:String x:Key="Instances_Launching">Startet…</sys:String>
     <sys:String x:Key="Instances_Stop">Stoppen</sys:String>
     <sys:String x:Key="Instances_DeleteTip">Instanz löschen</sys:String>
     <sys:String x:Key="Instances_ConfigTip">Instanz &amp; freigegebene Funktionen konfigurieren</sys:String>
@@ -178,6 +179,7 @@
     <sys:String x:Key="Appearance_MaterialMica">Mica</sys:String>
     <sys:String x:Key="Appearance_MaterialTabbed">Mica Alt (Tabbed)</sys:String>
     <sys:String x:Key="Appearance_OpacityLabel">Transparenz des Hauptfensters:</sys:String>
+    <sys:String x:Key="Appearance_AdvancedMaterialHeader">Erweiterte Materialeinstellungen</sys:String>
     <sys:String x:Key="Appearance_PopupOpacityLabel">Dialog-Transparenz:</sys:String>
 
     <!-- Language View -->

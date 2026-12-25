@@ -76,6 +76,7 @@
     <sys:String x:Key="Instances_SharePluginsTip">플러그인 공유</sys:String>
     <sys:String x:Key="Instances_ShareMcpTip">MCP 서비스 공유</sys:String>
     <sys:String x:Key="Instances_Launch">실행</sys:String>
+    <sys:String x:Key="Instances_Launching">시작 중…</sys:String>
     <sys:String x:Key="Instances_Stop">중지</sys:String>
     <sys:String x:Key="Instances_DeleteTip">인스턴스 삭제</sys:String>
     <sys:String x:Key="Instances_ConfigTip">인스턴스 및 공유 기능 구성</sys:String>
@@ -178,6 +179,7 @@
     <sys:String x:Key="Appearance_MaterialMica">Mica</sys:String>
     <sys:String x:Key="Appearance_MaterialTabbed">Mica Alt (탭형)</sys:String>
     <sys:String x:Key="Appearance_OpacityLabel">기본 창 투명도:</sys:String>
+    <sys:String x:Key="Appearance_AdvancedMaterialHeader">고급 재질 설정</sys:String>
     <sys:String x:Key="Appearance_PopupOpacityLabel">대화 상자 투명도:</sys:String>
 
     <!-- Language View -->

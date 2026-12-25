@@ -76,6 +76,7 @@
     <sys:String x:Key="Instances_SharePluginsTip">プラグインを共有</sys:String>
     <sys:String x:Key="Instances_ShareMcpTip">MCP サービスを共有</sys:String>
     <sys:String x:Key="Instances_Launch">起動</sys:String>
+    <sys:String x:Key="Instances_Launching">起動中…</sys:String>
     <sys:String x:Key="Instances_Stop">停止</sys:String>
     <sys:String x:Key="Instances_DeleteTip">インスタンスを削除</sys:String>
     <sys:String x:Key="Instances_ConfigTip">インスタンス構成と共有機能の設定</sys:String>
@@ -178,6 +179,7 @@
     <sys:String x:Key="Appearance_MaterialMica">Mica</sys:String>
     <sys:String x:Key="Appearance_MaterialTabbed">Mica Alt (タブ)</sys:String>
     <sys:String x:Key="Appearance_OpacityLabel">メインウィンドウの透過率:</sys:String>
+    <sys:String x:Key="Appearance_AdvancedMaterialHeader">高度なマテリアル設定</sys:String>
     <sys:String x:Key="Appearance_PopupOpacityLabel">ダイアログの透過率:</sys:String>
 
     <!-- Language View -->
