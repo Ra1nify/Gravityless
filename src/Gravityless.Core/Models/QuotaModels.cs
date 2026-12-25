@@ -78,17 +78,31 @@ public class QuotaGroupInfo
         }
 
         // Preserve any non-standard windows (e.g. 5d) not already mapped into 5h/daily/weekly.
+        // Windowless buckets (2.43+ summary: per-model fraction closest to its cap, no
+        // window/reset fields) collapse to the pool's minimum as a bare percentage.
+        double? windowlessMin = null;
         foreach (var bucket in Buckets)
         {
             if (bucket.Disabled || !bucket.RemainingFraction.HasValue) continue;
             var w = bucket.Window.Trim().ToLowerInvariant();
             if (w is "5h" or "daily" or "1d" or "24h" or "weekly" or "7d") continue;
-            var label = string.IsNullOrWhiteSpace(w) ? "quota" : w;
-            var seg = $"{(int)Math.Round(bucket.RemainingFraction.Value * 100)}%({label})";
+            if (string.IsNullOrEmpty(w))
+            {
+                windowlessMin = windowlessMin.HasValue
+                    ? Math.Min(windowlessMin.Value, bucket.RemainingFraction.Value)
+                    : bucket.RemainingFraction.Value;
+                continue;
+            }
+            var seg = $"{(int)Math.Round(bucket.RemainingFraction.Value * 100)}%({w})";
             if (!segs.Contains(seg, StringComparer.OrdinalIgnoreCase))
             {
                 segs.Add(seg);
             }
+        }
+
+        if (segs.Count == 0 && windowlessMin.HasValue)
+        {
+            segs.Add($"{(int)Math.Round(windowlessMin.Value * 100)}%");
         }
 
         return segs.Count > 0 ? string.Join("/", segs) : string.Empty;

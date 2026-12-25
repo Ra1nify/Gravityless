@@ -1,5 +1,6 @@
 ﻿using System.Net.Http;
 using System.Diagnostics;
+using System.Text;
 using System.Text.Json;
 using System.Text.Json.Nodes;
 using Microsoft.Win32;
@@ -30,6 +31,13 @@ public class AccountPoolService
     /// </summary>
     public string? GetSlotOwnerEmail()
     {
+        // Newer language servers persist sessions only to the unified slot; the legacy
+        // slot is still read as a fallback. Prefer unified so conflict reporting matches
+        // what the engine will actually load.
+        var unified = CredentialManager.ReadCredential(CredentialManager.UnifiedTarget);
+        var email = string.IsNullOrEmpty(unified) ? null : CredentialCodec.ReadEmail(unified);
+        if (!string.IsNullOrEmpty(email)) return email;
+
         var blob = CredentialManager.ReadCredential();
         return string.IsNullOrEmpty(blob) ? null : CredentialCodec.ReadEmail(blob);
     }
@@ -125,12 +133,15 @@ public class AccountPoolService
         var acc = _accounts.FirstOrDefault(a => a.Id == accountId);
         if (acc == null) return;
 
-        // Collect present token sources (fallback token file and Windows credential slot)
-        // belonging to this account and adopt the freshest access token.
+        // Collect present token sources (fallback token files and both Windows credential
+        // slots) belonging to this account and adopt the freshest access token. Since
+        // 2.43 the language server writes sessions to the unified slot / unified
+        // standalone file instead of the legacy ones, so both must be harvested.
         var candidateBlobs = new List<string>();
-        var tokenPath = Path.Combine(instanceGeminiDir, StandaloneOAuthTokenFileName);
-        if (File.Exists(tokenPath))
+        foreach (var fileName in new[] { StandaloneOAuthTokenFileName, StandaloneOAuthTokenUnifiedFileName, OAuthCredsFileName })
         {
+            var tokenPath = Path.Combine(instanceGeminiDir, fileName);
+            if (!File.Exists(tokenPath)) continue;
             try
             {
                 candidateBlobs.Add(File.ReadAllText(tokenPath));
@@ -141,10 +152,13 @@ public class AccountPoolService
             }
         }
 
-        var latestCred = CredentialManager.ReadCredential();
-        if (!string.IsNullOrEmpty(latestCred))
+        foreach (var target in new[] { CredentialManager.DefaultTarget, CredentialManager.UnifiedTarget })
         {
-            candidateBlobs.Add(latestCred);
+            var slotBlob = CredentialManager.ReadCredential(target);
+            if (!string.IsNullOrEmpty(slotBlob))
+            {
+                candidateBlobs.Add(slotBlob);
+            }
         }
 
         CapturedCredential? freshestOwned = null;
@@ -215,6 +229,11 @@ public class AccountPoolService
         {
             account.AccessTokenExpiresAt = incomingExpiry;
         }
+
+        // Keep the flow/writer stamps in step with what the engine last persisted;
+        // the next launch renders its unified blob from these.
+        if (!string.IsNullOrWhiteSpace(cred.AuthMethod)) account.AuthMethod = cred.AuthMethod;
+        if (!string.IsNullOrWhiteSpace(cred.WriterId)) account.WriterId = cred.WriterId;
     }
 
     /// <summary>Turns a freshly captured credential into a profile. Identity is set once, here.</summary>
@@ -228,6 +247,8 @@ public class AccountPoolService
             : null,
         RefreshTokenRevoked = false,
         IdToken = cred.IdToken,
+        AuthMethod = cred.AuthMethod,
+        WriterId = cred.WriterId,
         TokenType = cred.TokenType ?? "Bearer",
         AccessToken = cred.AccessToken,
         AccessTokenExpiresAt = cred.Expiry?.UtcDateTime,
@@ -297,10 +318,12 @@ public class AccountPoolService
     public const string FetchUserInfoPath = "/v1internal:fetchUserInfo";
 
     public const string StandaloneOAuthTokenFileName = "jetski-standalone-oauth-token";
+    public const string StandaloneOAuthTokenUnifiedFileName = "jetski-standalone-oauth-token-unified";
+    public const string OAuthCredsFileName = "oauth_creds.json";
     public const string KeyringUnavailableMarkerFileName = "antigravity-keyring-unavailable";
     public const string UnifiedSessionFlagFileName = "antigravity-unified-session";
 
-    private const string FallbackAntigravityVersion = "2.42.0";
+    private const string FallbackAntigravityVersion = "2.43.1";
     private static readonly object OAuthClientFileLock = new();
     public static string DefaultUserAgent => FormatAntigravityHubUserAgent(ResolveAntigravityVersion(null));
 
@@ -1360,7 +1383,7 @@ public class AccountPoolService
         return (false, lastStatus, lastBody, lastError);
     }
 
-    private sealed record CloudCodeAssistInfo(
+    internal sealed record CloudCodeAssistInfo(
         string? ProjectId,
         string? TierId,
         string? TierName,
@@ -1403,6 +1426,22 @@ public class AccountPoolService
                 return new CloudCodeAssistInfo(null, null, null, null, null, null);
             }
 
+            return ParseLoadCodeAssist(body);
+        }
+        catch
+        {
+            return new CloudCodeAssistInfo(null, null, null, null, null, null);
+        }
+    }
+
+    /// <summary>
+    /// Parses a <c>loadCodeAssist</c> response. Pre-2.43 responses carry
+    /// <c>paidTier</c>/<c>currentTier</c> plus a companion project; since 2.43 only
+    /// <c>allowedTiers</c> (default tier carries id/name/usesGcpTos) is returned.
+    /// </summary>
+    internal static CloudCodeAssistInfo ParseLoadCodeAssist(string body)
+    {
+        {
             var node = JsonNode.Parse(body);
             var projectNode = node?["cloudaicompanionProject"];
             var projectId = (projectNode as JsonObject)?["id"]?.ToString()
@@ -1413,6 +1452,13 @@ public class AccountPoolService
             var paidTier = node?["paidTier"];
             var currentTier = node?["currentTier"];
             var tierNode = paidTier ?? currentTier;
+            if (tierNode == null && node?["allowedTiers"] is JsonArray allowedTiers && allowedTiers.Count > 0)
+            {
+                // Since 2.43 loadCodeAssist no longer returns paidTier/currentTier or a
+                // companion project; the default allowed tier carries id/name/usesGcpTos.
+                tierNode = allowedTiers.FirstOrDefault(t => TryReadBool(t?["isDefault"]) == true)
+                    ?? allowedTiers[0];
+            }
             var tierId = tierNode?["id"]?.ToString();
             var tierName = tierNode?["name"]?.ToString();
             var subscriptionType = paidTier?["upgradeSubscriptionType"]?.ToString()
@@ -1436,13 +1482,10 @@ public class AccountPoolService
             }
 
             bool? usesGcpTos = TryReadBool(paidTier?["usesGcpTos"] ?? paidTier?["uses_gcp_tos"])
-                ?? TryReadBool(currentTier?["usesGcpTos"] ?? currentTier?["uses_gcp_tos"]);
+                ?? TryReadBool(currentTier?["usesGcpTos"] ?? currentTier?["uses_gcp_tos"])
+                ?? TryReadBool(tierNode?["usesGcpTos"] ?? tierNode?["uses_gcp_tos"]);
 
             return new CloudCodeAssistInfo(projectId, tierId, tierName, usesGcpTos, subscriptionType, credits);
-        }
-        catch
-        {
-            return new CloudCodeAssistInfo(null, null, null, null, null, null);
         }
     }
 
@@ -1783,6 +1826,33 @@ public class AccountPoolService
                         : string.Join(" ", buckets
                             .OfType<JsonNode>()
                             .Select(b => b["bucketId"]?.ToString() ?? b["modelId"]?.ToString() ?? b["id"]?.ToString() ?? string.Empty));
+
+                    // Since 2.43 the summary collapses every model into a single
+                    // "All Models" group whose buckets carry only a per-model
+                    // remaining fraction (the window closest to its cap) — no window
+                    // or reset fields. Classify those per bucket instead of forcing
+                    // the whole group into one pool by its bucket-id hint.
+                    bool hasWindowedBuckets = buckets != null && buckets
+                        .OfType<JsonObject>()
+                        .Any(b => b["window"] != null || b["windowDuration"] != null
+                            || b["duration"] != null || b["resetTime"] != null || b["reset_time"] != null);
+
+                    if (!hasWindowedBuckets && buckets != null && buckets.Count > 0)
+                    {
+                        foreach (var b in buckets)
+                        {
+                            if (b == null) continue;
+                            var bucketInfoPeek = ExtractBucketInfo(b, utcNow);
+                            if (ShouldSkipInternalModel(bucketInfoPeek.bucket.BucketId)) continue;
+                            var (bPoolKey, bCanonicalName) = ClassifyPool(
+                                bucketInfoPeek.bucket.BucketId,
+                                bucketInfoPeek.bucket.DisplayName,
+                                bucketInfoPeek.bucket.BucketId);
+                            var bGroup = GetOrCreateGroup(result, bPoolKey, bCanonicalName, rawDesc, sourceEndpoint);
+                            AddBucketToGroup(bGroup, bucketInfoPeek.bucket, bucketInfoPeek.windowKind);
+                        }
+                        continue;
+                    }
 
                     var (poolKey, canonicalName) = ClassifyPool(rawName, rawDesc, bucketHint);
                     var group = GetOrCreateGroup(result, poolKey, canonicalName, rawDesc, sourceEndpoint);
@@ -2253,6 +2323,129 @@ public class AccountPoolService
             }
         }
     }
+    /// <summary>
+    /// Copies the tail of the sandbox's Electron/LS logs and a manifest of which
+    /// credential sources were present into <c>data/logs/capture-&lt;timestamp&gt;/</c>.
+    /// Runs while the sandbox may still hold the log files open, hence shared reads.
+    /// Slot entries are recorded by presence and parsed email only — never token bytes.
+    /// </summary>
+    private void PreserveCaptureDiagnostics(string tempCaptureDir, string tempGeminiDir, string tempUserDataDir)
+    {
+        var stamp = DateTime.Now.ToString("yyyyMMdd-HHmmss");
+        var destDir = Path.Combine(_baseDir, "data", "logs", "capture-" + stamp);
+        Directory.CreateDirectory(destDir);
+
+        void CopyLogTail(string sourcePath, string destName)
+        {
+            if (!File.Exists(sourcePath)) return;
+            using var stream = new FileStream(sourcePath, FileMode.Open, FileAccess.Read,
+                FileShare.ReadWrite | FileShare.Delete);
+            const long maxTailBytes = 512 * 1024;
+            var start = stream.Length > maxTailBytes ? stream.Length - maxTailBytes : 0;
+            stream.Seek(start, SeekOrigin.Begin);
+            using var dest = new FileStream(Path.Combine(destDir, destName), FileMode.Create, FileAccess.Write);
+            stream.CopyTo(dest);
+        }
+
+        CopyLogTail(Path.Combine(tempUserDataDir, "logs", "main.log"), "main.log");
+        CopyLogTail(Path.Combine(tempUserDataDir, "logs", "language_server.log"), "language_server.log");
+        CopyLogTail(Path.Combine(tempGeminiDir, "antigravity", "logs", "language_server.log"), "ls-gemini.log");
+        CopyLogTail(Path.Combine(tempGeminiDir, "antigravity", "cli.log"), "cli.log");
+
+        var manifest = new StringBuilder();
+        manifest.AppendLine($"capture diagnostics {stamp}");
+        manifest.AppendLine($"sandbox: {tempCaptureDir}");
+        manifest.AppendLine();
+        manifest.AppendLine("[credential slots]");
+        foreach (var target in new[] { CredentialManager.DefaultTarget, CredentialManager.UnifiedTarget })
+        {
+            var blob = CredentialManager.ReadCredential(target);
+            var email = string.IsNullOrEmpty(blob) ? null : CredentialCodec.ReadEmail(blob);
+            manifest.AppendLine($"  {target}: {(blob == null ? "absent" : $"present email={email ?? "?"}")}");
+        }
+        manifest.AppendLine();
+        manifest.AppendLine("[.gemini files, depth<=3, brain/conversations excluded]");
+        if (Directory.Exists(tempGeminiDir))
+        {
+            foreach (var file in EnumerateDiagnosticFiles(tempGeminiDir))
+            {
+                var rel = Path.GetRelativePath(tempGeminiDir, file);
+                manifest.AppendLine($"  {rel} ({new FileInfo(file).Length} bytes)");
+            }
+        }
+        File.WriteAllText(Path.Combine(destDir, "manifest.txt"), manifest.ToString(), Encoding.UTF8);
+        DiagLog.Swallowed("account.capture-diagnostics-saved",
+            new InvalidOperationException($"capture failed; diagnostics preserved at {destDir}"));
+    }
+
+    private static IEnumerable<string> EnumerateDiagnosticFiles(string geminiDir)
+    {
+        var stack = new Stack<(string Dir, int Depth)>();
+        stack.Push((geminiDir, 0));
+        while (stack.Count > 0)
+        {
+            var (dir, depth) = stack.Pop();
+            IEnumerable<string> entries;
+            try { entries = Directory.EnumerateFileSystemEntries(dir).ToList(); }
+            catch { continue; }
+            foreach (var entry in entries)
+            {
+                if (Directory.Exists(entry))
+                {
+                    if (depth < 3)
+                    {
+                        var name = Path.GetFileName(entry);
+                        if (!string.Equals(name, "brain", StringComparison.OrdinalIgnoreCase)
+                            && !string.Equals(name, "conversations", StringComparison.OrdinalIgnoreCase))
+                        {
+                            stack.Push((entry, depth + 1));
+                        }
+                    }
+                }
+                else
+                {
+                    yield return entry;
+                }
+            }
+        }
+    }
+
+    /// <summary>
+    /// Reads the first credential with a usable identity from any source the language
+    /// server writes: the standalone fallback files in <paramref name="geminiDir"/>
+    /// (legacy, unified, and flat <c>oauth_creds.json</c>) or either Windows credential
+    /// slot. Since 2.43 sign-in completes over the loopback redirect and the session is
+    /// persisted to the unified slot/file, so watching only the legacy sources misses it.
+    /// </summary>
+    private static CapturedCredential? TryReadCapturedCredential(string geminiDir)
+    {
+        foreach (var fileName in new[] { StandaloneOAuthTokenFileName, StandaloneOAuthTokenUnifiedFileName, OAuthCredsFileName })
+        {
+            var path = Path.Combine(geminiDir, fileName);
+            if (!File.Exists(path)) continue;
+            try
+            {
+                var cred = CredentialCodec.Parse(File.ReadAllText(path));
+                if (cred?.HasIdentity == true) return cred;
+            }
+            catch { }
+        }
+
+        foreach (var target in new[] { CredentialManager.DefaultTarget, CredentialManager.UnifiedTarget })
+        {
+            try
+            {
+                var blob = CredentialManager.ReadCredential(target);
+                if (string.IsNullOrEmpty(blob)) continue;
+                var cred = CredentialCodec.Parse(blob);
+                if (cred?.HasIdentity == true) return cred;
+            }
+            catch { }
+        }
+
+        return null;
+    }
+
     /// <summary>Captures a new account by running the engine in an isolated sandbox with the protocol handler redirected.</summary>
     public async Task<AccountProfile?> CaptureNewAccountAsync(
         string antigravityExePath, 
@@ -2271,9 +2464,12 @@ public class AccountPoolService
         var routeFile = Path.Combine(_baseDir, "data", "temp", "capture_route.json");
         try { if (File.Exists(routeFile)) File.Delete(routeFile); } catch { }
 
-        // Back up and clear the host Windows credential so the new sandbox starts logged out.
+        // Back up and clear the host Windows credentials so the new sandbox starts logged out.
+        // Both slots: since 2.43 the engine loads the unified slot, so leaving it populated
+        // would start the sandbox already signed in (and be mistaken for the capture).
         // The slot lock is acquired inside the main try so any throw below still releases it.
         string? backupCred = null;
+        string? backupUnifiedCred = null;
         var slotLocked = false;
 
         var tempCaptureDir = Path.Combine(_baseDir, "temp", $"capture_{Guid.NewGuid():N}");
@@ -2298,33 +2494,12 @@ public class AccountPoolService
 
         timer.Elapsed += (_, _) =>
         {
-            // A. Watch standalone OAuth fallback token file inside the sandbox.
-            var credFile = Path.Combine(tempGemini, StandaloneOAuthTokenFileName);
-            if (File.Exists(credFile))
+            // Watch every source the language server may persist the new session to:
+            // standalone fallback files and both Windows credential slots.
+            var cred = TryReadCapturedCredential(tempGemini);
+            if (cred != null)
             {
-                try
-                {
-                    var fileContent = File.ReadAllText(credFile);
-                    var cred = CredentialCodec.Parse(fileContent);
-                    if (cred?.HasIdentity == true)
-                    {
-                        tcs.TrySetResult(NewProfileFrom(cred));
-                        return;
-                    }
-                }
-                catch { }
-            }
-
-            // B. Watch for a new Windows Credential Manager entry.
-            var currentCred = CredentialManager.ReadCredential();
-            if (!string.IsNullOrEmpty(currentCred))
-            {
-                var cred = CredentialCodec.Parse(currentCred);
-                if (cred?.HasIdentity == true)
-                {
-                    tcs.TrySetResult(NewProfileFrom(cred));
-                    return;
-                }
+                tcs.TrySetResult(NewProfileFrom(cred));
             }
         };
 
@@ -2343,6 +2518,7 @@ public class AccountPoolService
             slotLocked = true;
 
             backupCred = CredentialManager.BackupAndClear();
+            backupUnifiedCred = CredentialManager.BackupAndClear(CredentialManager.UnifiedTarget);
 
             statusCallback?.Invoke(2); // Sandbox started; waiting for browser login
 
@@ -2404,19 +2580,11 @@ public class AccountPoolService
             }
             else
             {
-                // One last check on the standalone OAuth fallback file.
-                var credFile = Path.Combine(tempGemini, StandaloneOAuthTokenFileName);
-                if (File.Exists(credFile))
+                // One last check across all credential sources before giving up.
+                var cred = TryReadCapturedCredential(tempGemini);
+                if (cred != null)
                 {
-                    try
-                    {
-                        var cred = CredentialCodec.Parse(File.ReadAllText(credFile));
-                        if (cred?.HasIdentity == true)
-                        {
-                            profile = NewProfileFrom(cred);
-                        }
-                    }
-                    catch { }
+                    profile = NewProfileFrom(cred);
                 }
             }
 
@@ -2434,6 +2602,8 @@ public class AccountPoolService
                     existing.OAuthClientId = null;
                     existing.FailedRefreshAttempts = 0;
                     existing.IdToken = profile.IdToken;
+                    existing.AuthMethod = profile.AuthMethod;
+                    existing.WriterId = profile.WriterId;
                     existing.TokenType = profile.TokenType;
                     existing.AccessToken = profile.AccessToken;
                     existing.AccessTokenExpiresAt = profile.AccessTokenExpiresAt;
@@ -2480,6 +2650,15 @@ public class AccountPoolService
         {
             timer.Stop();
 
+            // Preserve sandbox diagnostics on failure before the temp directory is wiped:
+            // log tails plus which credential sources existed (and slot presence) is the
+            // difference between a five-minute guess and a direct answer next time.
+            if (!tcs.Task.IsCompletedSuccessfully)
+            {
+                try { PreserveCaptureDiagnostics(tempCaptureDir, tempGemini, tempUserData); }
+                catch (Exception ex) { DiagLog.Swallowed("account.capture-diagnostics", ex); }
+            }
+
             // Drop the route first so late callbacks cannot wake the sandbox during cleanup.
             try { if (File.Exists(routeFile)) File.Delete(routeFile); } catch { }
 
@@ -2488,6 +2667,7 @@ public class AccountPoolService
             {
                 slotLocked = false;
                 CredentialManager.Restore(backupCred);
+                CredentialManager.Restore(backupUnifiedCred, CredentialManager.UnifiedTarget, CredentialManager.UnifiedUsername);
                 CredentialManager.SlotLock.Release();
             }
 
@@ -2588,8 +2768,11 @@ public class AccountPoolService
     }
 
     /// <summary>
-    /// Removes stale fallback credential file (<c>jetski-standalone-oauth-token</c>)
-    /// and the keyring-unavailable marker from a <c>.gemini</c> folder.
+    /// Removes stale fallback credential files (<c>jetski-standalone-oauth-token</c>,
+    /// its unified variant, <c>oauth_creds.json</c>) and the keyring-unavailable marker
+    /// from a <c>.gemini</c> folder. The unified-session flag is deliberately left
+    /// alone: launches (re)create it to select unified storage, and deleting it here
+    /// would undo that for an already-running instance on token refresh.
     /// </summary>
     public static void ClearTransientGeminiCredentialFiles(string geminiDir)
     {
@@ -2598,7 +2781,8 @@ public class AccountPoolService
         foreach (var path in new[]
         {
             Path.Combine(geminiDir, StandaloneOAuthTokenFileName),
-            Path.Combine(geminiDir, UnifiedSessionFlagFileName),
+            Path.Combine(geminiDir, StandaloneOAuthTokenUnifiedFileName),
+            Path.Combine(geminiDir, OAuthCredsFileName),
             Path.Combine(geminiDir, "cache", KeyringUnavailableMarkerFileName)
         })
         {

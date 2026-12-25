@@ -613,6 +613,39 @@ public partial class AccountDetailsDialog
         }
 
         bool hasSyncedAny = group.HasAnyQuota;
+
+        // Since 2.43 the quota summary reports one fraction per model (the window
+        // closest to its cap) with no per-window split or reset times. Show that as a
+        // single closest-window row instead of empty 5h/weekly rows.
+        bool hasWindowedFractions = group.FiveHourFraction.HasValue
+            || group.DailyFraction.HasValue
+            || group.WeeklyFraction.HasValue;
+        if (!hasWindowedFractions && group.HasAnyQuota)
+        {
+            double? closest = null;
+            foreach (var bucket in group.Buckets)
+            {
+                if (bucket.Disabled || !bucket.RemainingFraction.HasValue) continue;
+                closest = closest.HasValue
+                    ? Math.Min(closest.Value, bucket.RemainingFraction.Value)
+                    : bucket.RemainingFraction.Value;
+            }
+
+            if (closest.HasValue)
+            {
+                var closestLabel = LocalizationService.GetString("AccountDetails_ClosestWindow", "最接近上限的窗口");
+                AddQuotaWindowRow(
+                    closestLabel,
+                    closest,
+                    null,
+                    "HH:mm",
+                    primaryBrush,
+                    closestLabel,
+                    string.Empty);
+            }
+        }
+        else
+        {
         var label5h = LocalizationService.GetString("AccountDetails_5hWindow", "5 小时滚动刷新窗口 (5h)");
         var fallback5h = hasSyncedAny
             ? LocalizationService.GetString("AccountDetails_NoWindowData", "接口未返回该窗口数据 (null)")
@@ -650,6 +683,7 @@ public partial class AccountDetailsDialog
             secondaryBrush,
             LocalizationService.GetString("AccountDetails_WeeklyCeiling7d", "7 天周期上限"),
             fallbackWeekly);
+        }
 
         // Render any extra non-standard windows (e.g. "5d", "12h") returned by CloudCode.
         var renderedExtraWindows = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
@@ -664,6 +698,31 @@ public partial class AccountDetailsDialog
                 ? bucket.DisplayName
                 : string.Format(LocalizationService.GetString("AccountDetails_WindowFormat", "{0} 周期窗口"), win);
             AddQuotaWindowRow(winTitle, bucket.RemainingFraction, bucket.ResetTime, "MM-dd HH:mm", secondaryBrush, winTitle, string.Empty);
+        }
+
+        // Per-model remaining fractions (2.43+ summary): one bucket per model, each the
+        // fraction left in the window closest to its cap. Assist the pool-level row with
+        // a per-model breakdown, closest-to-the-limit first.
+        if (!hasWindowedFractions)
+        {
+            var perModel = group.Buckets
+                .Where(b => !b.Disabled && b.RemainingFraction.HasValue && !string.IsNullOrWhiteSpace(b.BucketId))
+                .GroupBy(b => b.BucketId, StringComparer.OrdinalIgnoreCase)
+                .Select(g => g.OrderBy(b => b.RemainingFraction!.Value).First())
+                .OrderBy(b => b.RemainingFraction!.Value)
+                .ThenBy(b => b.DisplayName, StringComparer.OrdinalIgnoreCase)
+                .ToList();
+
+            if (perModel.Count > 1)
+            {
+                foreach (var bucket in perModel)
+                {
+                    var modelTitle = !string.IsNullOrWhiteSpace(bucket.DisplayName)
+                        ? bucket.DisplayName
+                        : bucket.BucketId;
+                    AddQuotaWindowRow(modelTitle, bucket.RemainingFraction, bucket.ResetTime, "MM-dd HH:mm", secondaryBrush, string.Empty, string.Empty);
+                }
+            }
         }
     }
 

@@ -451,12 +451,19 @@ public class InstanceService
             {
                 // A rejected blob means the rendered credential is unusable; the launch must fail
                 // rather than run with whatever account the slot currently holds.
-                if (!CredentialManager.WriteCredential(CredentialCodec.RenderBlob(account)))
+                // Since 2.43 the language server loads its session from the unified slot
+                // (and ignores the legacy one), so fill the unified slot in the shape the
+                // engine itself persists after sign-in, and clear the legacy slot so a
+                // stale blob from another account cannot be picked up instead.
+                if (!CredentialManager.WriteCredential(
+                        CredentialCodec.RenderUnifiedBlob(account),
+                        CredentialManager.UnifiedTarget,
+                        CredentialManager.UnifiedUsername))
                 {
                     errorMessage = "账号凭证格式无效，已取消启动（请重新捕获该账号）";
                     return false;
                 }
-                CredentialManager.DeleteCredential(CredentialManager.UnifiedTarget);
+                CredentialManager.DeleteCredential(CredentialManager.DefaultTarget);
             }
             finally
             {
@@ -464,6 +471,20 @@ public class InstanceService
             }
         }
         AccountPoolService.InjectAccountToGeminiDir(instGemini, account);
+        if (!string.IsNullOrEmpty(account.RefreshToken))
+        {
+            // Select unified storage for this instance's language server. The flag must
+            // exist before the engine starts; InjectAccountToGeminiDir no longer deletes
+            // it, so (re)creating it here is both sufficient and idempotent.
+            try
+            {
+                File.WriteAllText(Path.Combine(instGemini, AccountPoolService.UnifiedSessionFlagFileName), string.Empty);
+            }
+            catch (Exception ex)
+            {
+                DiagLog.Swallowed("instance.unified-session-flag", ex);
+            }
+        }
         InjectAppStorageUser(instUserData, account);
 
         // Write the proxy config.
@@ -471,17 +492,14 @@ public class InstanceService
         ProxyService.WriteProxyConfigFile(instDir, proxy);
 
         // Build process arguments; the first bound project becomes the primary workspace.
+        // No --lang is forced: Antigravity's official i18n follows its own settings.
         var primaryProj = boundProjects.FirstOrDefault(p => !string.IsNullOrEmpty(p.Path));
-        var effectiveLang = _daemon.RendererTranslationEnabled && !string.IsNullOrWhiteSpace(_daemon.Language)
-            ? _daemon.Language
-            : "en-US";
-        var langArg = $" --lang={effectiveLang}";
         var psi = new ProcessStartInfo
         {
             FileName = managedExe,
             Arguments = (primaryProj != null)
-                ? $"--user-data-dir=\"{instUserData}\"{langArg} \"{primaryProj.Path}\""
-                : $"--user-data-dir=\"{instUserData}\"{langArg}",
+                ? $"--user-data-dir=\"{instUserData}\" \"{primaryProj.Path}\""
+                : $"--user-data-dir=\"{instUserData}\"",
             UseShellExecute = false
         };
         var drive = Path.GetPathRoot(instDir) ?? "C:\\";
@@ -499,14 +517,9 @@ public class InstanceService
         psi.EnvironmentVariables["GRAVITYLESS_GEMINI_DIR"] = instGemini;
         psi.EnvironmentVariables["GRAVITYLESS_MICA_MATERIAL"] = _daemon.MicaMaterial;
         psi.EnvironmentVariables["GRAVITYLESS_MICA_OPACITY"] = _daemon.MicaOpacity.ToString("F2", System.Globalization.CultureInfo.InvariantCulture);
-        psi.EnvironmentVariables["GRAVITYLESS_LOCALE"] = _daemon.Language;
         psi.EnvironmentVariables["GRAVITYLESS_CONTEXT_WINDOW_EXTEND"] = _daemon.ContextWindowExtendEnabled ? "1" : "0";
-        psi.EnvironmentVariables["GRAVITYLESS_RENDERER_I18N"] = _daemon.RendererTranslationEnabled ? "1" : "0";
         psi.EnvironmentVariables["GRAVITYLESS_SUPPRESS_STOCK_POPUPS"] = _daemon.SuppressStockPopups ? "1" : "0";
         psi.EnvironmentVariables["GRAVITYLESS_ALLOW_PROTOCOL"] = _daemon.AllowProtocolRegistration ? "1" : "0";
-        var localesDir = Path.Combine(_baseDir, "locales");
-        if (!Directory.Exists(localesDir)) { localesDir = Path.Combine(_baseDir, "data", "locales"); }
-        psi.EnvironmentVariables["GRAVITYLESS_LOCALES_DIR"] = localesDir;
 
         // Shared extension paths, so agent skills and tools resolve them deterministically.
         psi.EnvironmentVariables["GRAVITYLESS_SHARED_DIR"] = _sharedDir;

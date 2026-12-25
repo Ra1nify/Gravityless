@@ -41,6 +41,7 @@ public static class CredentialManager
     public const string DefaultTarget = "gemini:antigravity";
     public const string UnifiedTarget = "gemini:antigravity-unified";
     public const string DefaultUsername = "antigravity";
+    public const string UnifiedUsername = "antigravity-unified";
 
     /// <summary>
     /// Serializes access to the global credential slot. The target name is fixed by Antigravity,

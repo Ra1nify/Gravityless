@@ -52,6 +52,16 @@ public class AccountProfile
     /// <summary>OpenID token carrying the email claim. Also part of the identity.</summary>
     public string? IdToken { get; set; }
 
+    /// <summary>
+    /// Flow discriminator the language server wrote into the captured blob
+    /// (<c>auth_method</c>). Preserved so the unified blob rendered at launch resolves
+    /// to the same flow the account originally signed in with.
+    /// </summary>
+    public string? AuthMethod { get; set; }
+
+    /// <summary>Storage-sync writer identifier from the captured blob (<c>writer_id</c>), when present.</summary>
+    public string? WriterId { get; set; }
+
     public string TokenType { get; set; } = "Bearer";
 
     // ---------------------------------------------------------------- access token (short-lived runtime credential)
@@ -169,14 +179,36 @@ public class AccountProfile
 
     [System.Text.Json.Serialization.JsonIgnore]
     public double? GeminiRemainingFraction =>
-        CombineMinFraction(Gemini5hFraction, Gemini7dFraction);
+        CombineMinFraction(Gemini5hFraction, Gemini7dFraction) ?? MinBucketFraction("gemini");
 
     [System.Text.Json.Serialization.JsonIgnore]
     public DateTime? GeminiResetTime => Gemini5hResetTime ?? Gemini7dResetTime;
 
     [System.Text.Json.Serialization.JsonIgnore]
     public double? ClaudeGptRemainingFraction =>
-        CombineMinFraction(Claude5hFraction, Claude7dFraction);
+        CombineMinFraction(Claude5hFraction, Claude7dFraction) ?? MinBucketFraction("claude_gpt");
+
+    /// <summary>
+    /// Minimum remaining fraction across a pool's buckets. Since 2.43 the summary
+    /// reports one fraction per model (its window closest to the cap) with no
+    /// per-window split, so the pool minimum is the closest-to-limit figure.
+    /// </summary>
+    private double? MinBucketFraction(string poolKey)
+    {
+        var group = GetDisplayQuotaGroups()
+            .FirstOrDefault(g => string.Equals(g.PoolKey, poolKey, StringComparison.OrdinalIgnoreCase));
+        if (group == null) return null;
+
+        double? min = null;
+        foreach (var bucket in group.Buckets)
+        {
+            if (bucket.Disabled || !bucket.RemainingFraction.HasValue) continue;
+            min = min.HasValue
+                ? Math.Min(min.Value, bucket.RemainingFraction.Value)
+                : bucket.RemainingFraction.Value;
+        }
+        return min;
+    }
 
     [System.Text.Json.Serialization.JsonIgnore]
     public DateTime? ClaudeGptResetTime => Claude5hResetTime ?? Claude7dResetTime;

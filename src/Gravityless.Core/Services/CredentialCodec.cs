@@ -20,6 +20,12 @@ public sealed class CapturedCredential
     public string? UserTier { get; init; }
     public string? TierDisplayName { get; init; }
 
+    /// <summary>Flow discriminator written by the language server (<c>auth_method</c>), when present.</summary>
+    public string? AuthMethod { get; init; }
+
+    /// <summary>Storage-sync writer identifier written by the language server (<c>writer_id</c>), when present.</summary>
+    public string? WriterId { get; init; }
+
     /// <summary>True when the identity half is present; without it the credential is unusable.</summary>
     public bool HasIdentity => !string.IsNullOrWhiteSpace(RefreshToken) && !string.IsNullOrWhiteSpace(Email);
 }
@@ -83,6 +89,8 @@ public static class CredentialCodec
 
             var userTier = root["user_tier"]?.ToString();
             var tierDisplayName = root["tier_display_name"]?.ToString();
+            var authMethod = root["auth_method"]?.ToString();
+            var writerId = root["writer_id"]?.ToString();
 
             return new CapturedCredential
             {
@@ -95,6 +103,8 @@ public static class CredentialCodec
                 RefreshTokenExpiresInSeconds = rtExpiresIn,
                 UserTier = userTier,
                 TierDisplayName = tierDisplayName,
+                AuthMethod = authMethod,
+                WriterId = writerId,
             };
         }
         catch
@@ -132,6 +142,46 @@ public static class CredentialCodec
         if (!string.IsNullOrEmpty(account.IdToken))
         {
             root["id_token"] = account.IdToken;
+        }
+
+        return root.ToJsonString();
+    }
+
+    /// <summary>
+    /// Builds the unified-slot blob that language servers since 2.43 write after a
+    /// loopback sign-in and read at startup: a nested <c>token</c> object plus
+    /// <c>auth_method</c>, <c>unified=true</c>, <c>id_token_email</c> and the storage-sync
+    /// <c>writer_id</c> when the captured credential carried one. The legacy slot is no
+    /// longer consulted on these versions, so instances are filled through this shape.
+    /// Accounts captured from pre-unified blobs carry <c>auth_method=oauth2</c> (or none);
+    /// that flow is written as <c>consumer</c> here, matching what 2.43 persists.
+    /// </summary>
+    public static string RenderUnifiedBlob(AccountProfile account)
+    {
+        var tokens = new JsonObject
+        {
+            ["access_token"] = account.AccessToken,
+            ["refresh_token"] = account.RefreshToken,
+            ["token_type"] = account.TokenType,
+            ["expiry"] = account.AccessTokenExpiresAt?.ToString("o"),
+        };
+
+        var authMethod = string.IsNullOrWhiteSpace(account.AuthMethod)
+            || string.Equals(account.AuthMethod, "oauth2", StringComparison.OrdinalIgnoreCase)
+            ? "consumer"
+            : account.AuthMethod;
+
+        var root = new JsonObject
+        {
+            ["token"] = tokens,
+            ["auth_method"] = authMethod,
+            ["unified"] = true,
+            ["id_token_email"] = account.Email,
+        };
+
+        if (!string.IsNullOrWhiteSpace(account.WriterId))
+        {
+            root["writer_id"] = account.WriterId;
         }
 
         return root.ToJsonString();
