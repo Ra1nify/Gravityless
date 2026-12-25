@@ -2,7 +2,7 @@ namespace Gravityless.Core.Services.Patches.Plugins;
 
 /// <summary>
 /// Hooks Language Server spawn arguments (--gemini_dir), disables host protocol hijacking,
-/// suppresses IDE install wizard / updater popups, and applies Chromium --lang switch.
+/// and suppresses IDE install wizard / updater popups.
 /// </summary>
 public sealed class ProcessSandboxPlugin : IPatchPlugin
 {
@@ -77,20 +77,14 @@ module.exports = {
             return origFork.call(this, modulePath, args, opts);
         };
 
-        // Configure antigravity:// protocol handler and Chromium locale switch
+        // Configure antigravity:// protocol handler. No Chromium --lang switch is
+        // forced: Antigravity ships official interface translations and picks its
+        // language from its own settings.
         if (electron.app) {
             if (!allowProtocol) {
                 electron.app.setAsDefaultProtocolClient = function() {
                     return false;
                 };
-            }
-
-            const rendererI18n = process.env.GRAVITYLESS_RENDERER_I18N !== '0' && loadedConfig?.RendererTranslationEnabled !== false;
-            const chromiumLang = rendererI18n ? process.env.GRAVITYLESS_LOCALE : 'en-US';
-            if (chromiumLang) {
-                try {
-                    electron.app.commandLine.appendSwitch('lang', chromiumLang);
-                } catch (_) {}
             }
         }
     }

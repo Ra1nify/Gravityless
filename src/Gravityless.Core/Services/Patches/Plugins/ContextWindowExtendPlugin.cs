@@ -182,7 +182,11 @@ module.exports = {
             let syncRaf = 0;
 
             function isZh() {
-                const lang = String(window.__gravityless_lang || document.documentElement.lang || '').toLowerCase();
+                // Antigravity's official i18n stores its choice in agy.locale; Gravityless
+                // no longer injects translations or sets __gravityless_lang.
+                let stored = '';
+                try { stored = window.localStorage ? (window.localStorage.getItem('agy.locale') || '') : ''; } catch (_) {}
+                const lang = String(stored || document.documentElement.lang || '').toLowerCase();
                 return lang.startsWith('zh') || (!lang && String(navigator.language || '').toLowerCase().startsWith('zh'));
             }
             function tr(zh, en) {

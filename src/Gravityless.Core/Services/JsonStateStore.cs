@@ -17,6 +17,13 @@ public static class JsonStateStore
     private static readonly JsonSerializerOptions Options = new() { WriteIndented = true };
 
     /// <summary>
+    /// Serializes the temp-write + swap across threads. Parallel token refreshes save
+    /// the same accounts file concurrently; without this they collide on the shared
+    /// <c>.tmp</c> sibling (in-memory state then silently diverges from disk).
+    /// </summary>
+    private static readonly object Gate = new();
+
+    /// <summary>
     /// Serialises <paramref name="value"/> and replaces <paramref name="path"/> atomically.
     /// Throws on failure so callers can roll their in-memory change back.
     /// </summary>
@@ -30,19 +37,22 @@ public static class JsonStateStore
             Directory.CreateDirectory(dir);
         }
 
-        var temp = path + ".tmp";
-        File.WriteAllText(temp, json, Encoding.UTF8);
+        lock (Gate)
+        {
+            var temp = path + ".tmp";
+            File.WriteAllText(temp, json, Encoding.UTF8);
 
-        // File.Move with overwrite is atomic on the same volume and preserves the target on
-        // failure, unlike deleting the target first.
-        try
-        {
-            File.Move(temp, path, overwrite: true);
-        }
-        catch
-        {
-            try { if (File.Exists(temp)) File.Delete(temp); } catch { }
-            throw;
+            // File.Move with overwrite is atomic on the same volume and preserves the target on
+            // failure, unlike deleting the target first.
+            try
+            {
+                File.Move(temp, path, overwrite: true);
+            }
+            catch
+            {
+                try { if (File.Exists(temp)) File.Delete(temp); } catch { }
+                throw;
+            }
         }
     }
 
